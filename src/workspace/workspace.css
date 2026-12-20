@@ -100,6 +100,10 @@ a { color: var(--green); text-underline-offset: .2em; }
 .source-heading { flex-wrap: wrap; gap: .35rem .6rem; }
 .source-heading strong { overflow-wrap: anywhere; }
 .source-info p { margin: .18rem 0 0; color: var(--muted); font-size: .88rem; }
+.scan-action button:enabled { border-color: var(--green); color: var(--green); background: var(--paper); }
+.capture-notes { margin-top: .75rem; padding: .7rem 1rem; border: 1px solid var(--rule); border-radius: .65rem; color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+.capture-notes p { margin: 0; }
+.capture-notes ul { margin: .35rem 0 0; padding-left: 1.25rem; }
 .scan-label {
   display: inline-flex;
   align-items: center;

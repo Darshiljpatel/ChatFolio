@@ -35,7 +35,7 @@ Keep A, B and C independent in the UI and in verification. Label previews as pre
 - [x] 02 · Scaffold a loadable Chrome extension and toolbar-to-workspace flow.
 - [x] 03 · Design the workspace and development-only synthetic examples.
 - [x] 04 · Connect the source tab through validated contracts.
-- [ ] 05 · Capture the displayed ChatGPT conversation branch.
+- [x] 05 · Capture the displayed ChatGPT conversation branch.
 - [ ] 06 · Select responses and edit the export draft.
 - [ ] 07 · Save a searchable conversation PDF.
 - [ ] 08 · Preserve equations, code and opt-in images.
@@ -111,3 +111,9 @@ See [README.md](README.md) for Windows installation, a manual toolbar check and 
 - Added the shared source contracts, adapter interface and exact HTTPS hostname matching. The worker binds the session to one workspace tab and forwards validated requests only to the original source tab and document. Conversation identity and opaque capture IDs are checked in the source document before file actions. No transcript is written to storage.
 - Lint, type checking, 20 tests and the production build passed. Fixtures covered identical filenames in separate documents, malformed messages, stale captures, expiration and lookalike hosts. Isolated Chrome confirmed that a request reached the source document and that a duplicated workspace URL could not claim the session.
 - The adapter registry will receive its first production reader in Step 05. File downloads remain disabled. Permissions are unchanged.
+
+## Step 05 verification
+
+- Added the ChatGPT reader, scan and rescan in the workspace, rendered-message count, boundary snippets and warnings about partial history, streaming and unknown roles. Users can load older history in the source tab and rescan.
+- The legacy and newer DOM selectors are based on publicly reported markup. The public landing page exposed no conversation for inspection. The modern layout is a fixture-tested assumption, and the signed-in UI remains unverified. [Reported thread markup](https://github.com/nowledge-co/community/issues/942)
+- Lint, type checking, 22 tests and the production build passed. Isolated Chrome captured visible fixture turns and excluded a hidden alternative. Fixtures also covered repeated text and explicit unknown roles. End-to-end PDF export remains untested.

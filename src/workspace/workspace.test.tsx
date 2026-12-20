@@ -32,11 +32,13 @@ async function render(id = sessionId) {
 
 describe('workspace connection', () => {
   it('sends only its session ID and shows a successful connection', async () => {
-    sendMessage.mockResolvedValue({ status: 'ready', siteName: 'example.com' })
-    expect(await render()).toBe('Connected to the source tab.')
-    expect(sendMessage).toHaveBeenCalledExactlyOnceWith({ type: 'workspace:connect', sessionId })
+    sendMessage.mockResolvedValueOnce({ status: 'ready', siteName: 'example.com' })
+      .mockResolvedValueOnce({ type: 'error', code: 'unsupported' })
+    expect(await render()).toContain('does not have a conversation adapter yet')
+    expect(sendMessage).toHaveBeenNthCalledWith(1, { type: 'workspace:connect', sessionId })
+    expect(sendMessage).toHaveBeenNthCalledWith(2, { type: 'source:scan', sessionId })
     expect(container.textContent).toContain('example.com')
-    expect(container.textContent).toContain('Not scanned')
+    expect(container.textContent).toContain('Unsupported site')
     expect(container.textContent).not.toMatch(/notes\.pdf|DBMS|syllabus\.pdf/)
   })
 

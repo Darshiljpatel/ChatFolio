@@ -11,7 +11,7 @@ type Block =
   | { kind: 'paragraph' | 'equation' | 'code'; text: string }
   | { kind: 'table'; caption: string; columns: string[]; rows: string[][] }
 
-export type PreviewTurn = { id: string; role: 'Question' | 'Answer'; title: string; blocks: Block[] }
+export type PreviewTurn = { id: string; role: 'Question' | 'Answer' | 'Unknown'; title: string; blocks: Block[] }
 export type PreviewFile = { id: string; filename: string; origin: 'Assistant-generated' | 'User-uploaded'; detail: string }
 export type ScanState = {
   kind: 'empty' | 'loading' | 'ready' | 'partial' | 'unsupported' | 'permission-lost' | 'error'
@@ -59,9 +59,11 @@ type WorkspaceViewProps = {
   files?: PreviewFile[]
   title?: string
   toolbarExtra?: ReactNode
+  rescan?: () => void
+  activity?: ReactNode
 }
 
-export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversation', toolbarExtra }: WorkspaceViewProps) {
+export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversation', toolbarExtra, rescan, activity }: WorkspaceViewProps) {
   const id = useId()
   const [tab, setTab] = useState<TabId>('conversation')
   const [excluded, setExcluded] = useState(() => new Set<string>())
@@ -120,10 +122,13 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
           <p role="status">{scan.detail}</p>
         </div>
         <div className="scan-action">
-          <button type="button" disabled aria-describedby={`${id}-scan-reason`}>Rescan</button>
-          <span id={`${id}-scan-reason`}>Scanning is not available yet.</span>
+          <button type="button" disabled={!rescan || scan.kind === 'loading'} onClick={rescan}
+            aria-describedby={rescan ? undefined : `${id}-scan-reason`}>Rescan</button>
+          {!rescan && <span id={`${id}-scan-reason`}>A connected source tab is required.</span>}
         </div>
       </section>
+
+      {activity}
 
       <div className="workspace-tabs" role="tablist" aria-label="Workspace views">
         {tabs.map(({ id: tabId, label }, index) => (

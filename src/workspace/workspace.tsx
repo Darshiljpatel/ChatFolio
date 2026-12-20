@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { isSessionId, isWorkspaceReply, statusMessages } from '../session'
 import type { WorkspaceReply, WorkspaceRequest } from '../session'
+import { isSourceReply, sourceErrors } from '../source-contract'
+import type { SourceReply, SourceRequest } from '../source-contract'
 import { WorkspaceView } from './workspace-view'
-import type { ScanState } from './workspace-view'
+import type { PreviewTurn, ScanState } from './workspace-view'
 
 function connectionState(reply: WorkspaceReply | undefined): ScanState {
   if (!reply) return { kind: 'loading', label: 'Connecting', detail: 'Connecting to the source tab…' }
@@ -23,6 +25,8 @@ function connectionState(reply: WorkspaceReply | undefined): ScanState {
 export function Workspace({ sessionId, sampleHref }: { sessionId: string; sampleHref?: string }) {
   const valid = isSessionId(sessionId)
   const [result, setResult] = useState<{ sessionId: string; reply: WorkspaceReply }>()
+  const [requestNumber, setRequestNumber] = useState(0)
+  const [scanResult, setScanResult] = useState<{ sessionId: string; requestNumber: number; reply: SourceReply }>()
 
   useEffect(() => {
     if (!valid) return
@@ -47,8 +51,60 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
 
   let reply: WorkspaceReply | undefined = { status: 'invalid-session' }
   if (valid) reply = result?.sessionId === sessionId ? result.reply : undefined
+  const connected = reply?.status === 'ready'
+
+  useEffect(() => {
+    if (!connected) return
+    let current = true
+    const request: SourceRequest = { type: requestNumber ? 'source:rescan' : 'source:scan', sessionId }
+
+    async function scan() {
+      let response: SourceReply = { type: 'error', code: 'failed' }
+      try {
+        const value: unknown = await chrome.runtime.sendMessage(request)
+        if (isSourceReply(value)) response = value
+      } catch {
+        response = { type: 'error', code: 'source-unavailable' }
+      }
+      if (current) setScanResult({ sessionId, requestNumber, reply: response })
+    }
+
+    void scan()
+    return () => { current = false }
+  }, [connected, requestNumber, sessionId])
+
+  let scan = connectionState(reply)
+  const source = scanResult?.sessionId === sessionId && scanResult.requestNumber === requestNumber ? scanResult.reply : undefined
+  const capture = connected && source?.type === 'capture' ? source.capture : undefined
+  if (connected) {
+    if (!source) scan = { ...scan, kind: 'loading', label: 'Scanning', detail: 'Reading the source tab…' }
+    if (source?.type === 'error') {
+      const kinds = { unsupported: 'unsupported', 'no-conversation': 'empty', 'source-unavailable': 'permission-lost' } as const
+      const kind = source.code in kinds ? kinds[source.code as keyof typeof kinds] : 'error'
+      scan = { ...scan, kind, label: { unsupported: 'Unsupported site', empty: 'No conversation', 'permission-lost': 'Access lost', error: 'Scan failed' }[kind], detail: sourceErrors[source.code] }
+    }
+    if (capture) {
+      const count = capture.messages.length
+      scan = { kind: capture.warnings.length ? 'partial' : count ? 'ready' : 'empty', siteName: capture.source.siteName,
+        label: count ? 'Rendered messages' : 'No messages', detail: `${count} displayed ${count === 1 ? 'message' : 'messages'} found.` }
+    }
+  }
+
+  const roles = { user: 'Question', assistant: 'Answer', unknown: 'Unknown' } as const
+  const turns: PreviewTurn[] = capture?.messages.map((message) => ({
+    id: message.id, role: roles[message.role], title: message.blocks[0]?.text.replace(/\s+/g, ' ').slice(0, 95) || 'Message', blocks: message.blocks,
+  })) ?? []
+  const first = turns[0]
+  const last = turns[turns.length - 1]
 
   return (
-    <WorkspaceView scan={connectionState(reply)} toolbarExtra={sampleHref && <a href={sampleHref}>Open sample workspace</a>} />
+    <WorkspaceView key={capture?.id ?? sessionId} scan={scan} turns={turns}
+      rescan={connected ? () => setRequestNumber((number) => number + 1) : undefined}
+      toolbarExtra={sampleHref && <a href={sampleHref}>Open sample workspace</a>}
+      activity={capture && (capture.warnings.length || first) ? <section className="capture-notes" aria-label="Capture summary">
+        {first && <p><strong>First</strong> {first.title}</p>}
+        {last && last !== first && <p><strong>Last</strong> {last.title}</p>}
+        {capture.warnings.length > 0 && <ul>{capture.warnings.map((warning) => <li key={warning.code}>{warning.message}</li>)}</ul>}
+      </section> : undefined} />
   )
 }
