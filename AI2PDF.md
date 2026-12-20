@@ -42,7 +42,7 @@ Keep A, B and C independent in the UI and in verification. Label previews as pre
 - [x] 09 · Discover existing PDFs and classify attachment origin.
 - [x] 10 · Download assistant-generated originals where available.
 - [x] 11 · Retrieve uploaded originals where available and verify A, B and C independently.
-- [ ] 12 · Manage multiple downloads.
+- [x] 12 · Manage multiple downloads.
 - [ ] 13 · Add Gemini and Claude one at a time.
 - [ ] 14 · Add Perplexity, Microsoft Copilot, DeepSeek and Grok plus selected-text fallback.
 - [ ] 15 · Optionally combine study notes and export Markdown and DOCX.
@@ -149,3 +149,8 @@ See [README.md](README.md) for Windows installation, a manual toolbar check and 
 
 - Uploaded cards use the shared original resolver when the site exposes a download. Preview-only cards guide the user to the preview control. Filename-only cards explain where to look for the original. The three ChatGPT workflows independently reached fixture-tested status.
 - Lint, type checking, 31 tests and the production build passed. In isolated Chrome, a two-page fixture uploaded card and a generated card shared a filename. The upload action focused the correct turn and the saved bytes matched the original. Preview-only and filename-only behavior was checked in Chrome; disabled and removed upload routes were tested in DOM fixtures. Signed-in behavior remains unverified.
+
+## Step 12 verification
+
+- Added PDF filters, explicit multiple selection, a confirmation list and a sequential direct-download queue. Native actions remain a guided checklist. The queue stops before starting another file when stopped or when Chrome has not settled the current download. Chrome chooses filenames and resolves clashes with its uniquify mode. The extension supplies no filesystem path or forced extension.
+- Lint, type checking, 33 tests and the production build passed. Batch fixtures covered success, cancellation, expiry and native items together. Additional tests covered stopping and persistent duplicate protection across a simulated worker restart and workspace tabs. Live multi-file direct downloads remain unverified.

@@ -7,6 +7,7 @@ import { WorkspaceView } from './workspace-view'
 import type { PreviewFile, PreviewTurn, ScanState } from './workspace-view'
 import { blockText } from '../blocks'
 import { allowDownloads, fileReplyLabel, fileRequest } from './file-actions'
+import type { FileHandler } from './file-actions'
 
 function connectionState(reply: WorkspaceReply | undefined): ScanState {
   if (!reply) return { kind: 'loading', label: 'Connecting', detail: 'Connecting to the source tab…' }
@@ -110,11 +111,11 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
     }[attachment.action],
   })) ?? []
 
-  async function actOnFile(file: PreviewFile, kind: 'locate' | 'download', report: (status: string) => void) {
-    if (!capture) return
+  const actOnFile: FileHandler = async (file, kind, report) => {
+    if (!capture) return { type: 'error', code: 'source-unavailable' }
     if (kind === 'download' && file.action === 'direct' && !await allowDownloads()) {
       report(sourceErrors['permission-denied'])
-      return
+      return { type: 'error', code: 'permission-denied' }
     }
     const target = { sessionId, captureId: capture.id, attachmentId: file.id }
     let response = await fileRequest({ ...target, type: kind === 'locate' ? 'source:locate' : 'source:download' })
@@ -125,6 +126,7 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
       response = await fileRequest({ ...target, type: 'source:download-status' })
       report(fileReplyLabel(response))
     }
+    return response
   }
 
   return (

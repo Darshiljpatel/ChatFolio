@@ -40,7 +40,10 @@ it('denies permission without initiating and prevents two concurrent starts for 
   const statuses = await Promise.all([handleDownload(...args), handleDownload(...args)])
   expect(statuses).toContainEqual({ type: 'download-status', status: 'started' })
   expect(download).toHaveBeenCalledOnce()
-  expect(await handleDownload('session', 2, 'capture:file')).toEqual({ type: 'download-status', status: 'completed' })
+  vi.resetModules()
+  const restarted = (await import('./worker-downloads')).handleDownload
+  expect(await restarted(...args)).toEqual({ type: 'download-status', status: 'completed' })
+  expect(await restarted('session', 3, 'capture:file')).toEqual({ type: 'download-status', status: 'unknown' })
   expect(search).toHaveBeenLastCalledWith({ id: 22 })
   expect(await handleDownload('session', 2, 'capture:expired', async () => undefined)).toEqual({ type: 'error', code: 'missing-file' })
   expect(download).toHaveBeenCalledOnce()

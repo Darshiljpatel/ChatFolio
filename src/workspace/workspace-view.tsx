@@ -5,6 +5,8 @@ import type { Block } from '../blocks'
 import { defaultPrintSettings, filenameStem, PaperContent, PrintOptions, PrintSheet } from './print'
 import type { PrintJob } from './print'
 import type { AttachmentAction } from '../source-contract'
+import { BatchDownloads } from './batch-downloads'
+import type { FileHandler } from './file-actions'
 
 const tabs = [
   { id: 'conversation', label: 'Conversation' },
@@ -44,7 +46,7 @@ type WorkspaceViewProps = {
   toolbarExtra?: ReactNode
   rescan?: () => void
   activity?: ReactNode
-  actOnFile?: (file: PreviewFile, kind: 'locate' | 'download', report: (status: string) => void) => Promise<void>
+  actOnFile?: FileHandler
 }
 
 type Draft = { excluded: Set<string>; hidden: Set<string>; title?: string }
@@ -58,6 +60,7 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
   const draft = history.at(-1) ?? cleanDraft
   const { excluded, hidden } = draft
   const [fileId, setFileId] = useState<string>()
+  const [filter, setFilter] = useState('all')
   const selectedTurns = turns.filter((turn) => !excluded.has(turn.id))
   const [settings, setSettings] = useState(defaultPrintSettings)
   const [job, setJob] = useState<PrintJob>()
@@ -65,7 +68,9 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
   const visibleBlocks = (turn: PreviewTurn) => ({ ...turn, blocks: turn.blocks.filter((_, index) => !hidden.has(`${turn.id}:${index}`)) })
   const printable = selectedTurns.map(visibleBlocks).filter((turn) => turn.blocks.length > 0)
   const paper = { turns: printable, title: draft.title?.trim() || title, settings, date: new Date().toLocaleDateString() }
-  const selectedFile = files.find((file) => file.id === fileId) ?? files[0]
+  const visibleFiles = files.filter((file) => filter === 'all' || file.origin === filter ||
+    (filter === 'available' && file.origin !== 'Unknown' && (file.action === 'direct' || file.action === 'native')))
+  const selectedFile = visibleFiles.find((file) => file.id === fileId) ?? visibleFiles[0]
   const [fileStatuses, setFileStatuses] = useState<Record<string, string>>({})
   const busyFiles = useRef(new Set<string>())
   const [activeFiles, setActiveFiles] = useState(new Set<string>())
@@ -220,8 +225,12 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
         tabIndex={0} hidden={tab !== 'files'}>
         <aside className="selection" aria-labelledby={`${id}-files-title`}>
           <div className="region-heading"><h2 id={`${id}-files-title`}>Files</h2><span>{files.length} found</span></div>
-          {files.length > 0 ? (['Assistant-generated', 'User-uploaded', 'Unknown'] as const).map((origin) => {
-            const group = files.filter((file) => file.origin === origin)
+          {!!files.length && <label className="file-filter">Filter <select value={filter} onChange={(event) => setFilter(event.currentTarget.value)}>
+            <option value="all">All files</option><option value="Assistant-generated">Generated</option><option value="User-uploaded">Uploaded</option>
+            <option value="Unknown">Unknown</option><option value="available">Available downloads</option>
+          </select></label>}
+          {visibleFiles.length > 0 ? (['Assistant-generated', 'User-uploaded', 'Unknown'] as const).map((origin) => {
+            const group = visibleFiles.filter((file) => file.origin === origin)
             if (!group.length) return null
             return <section className="file-group" key={origin}>
               <h3>{origin}</h3>
@@ -234,7 +243,8 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
               </li>
               ))}</ul>
             </section>
-          }) : <EmptyState title="No PDF files" detail={statusDescriptions[scan.kind]} />}
+          }) : <EmptyState title="No PDF files" detail={files.length ? 'No files match this filter.' : statusDescriptions[scan.kind]} />}
+          {files.length > 0 && actOnFile && <BatchDownloads files={files} visible={visibleFiles} run={actOnFile} />}
         </aside>
 
         <section className="preview" aria-labelledby={`${id}-file-details-title`}>

@@ -1,5 +1,8 @@
 import { isSourceReply, sourceErrors } from '../source-contract'
 import type { DownloadStatus, SourceReply, SourceRequest } from '../source-contract'
+import type { PreviewFile } from './workspace-view'
+
+export type FileHandler = (file: PreviewFile, kind: 'locate' | 'download' | 'batch', report: (status: string) => void) => Promise<SourceReply>
 
 export const downloadLabels: Record<DownloadStatus, string> = {
   pending: 'Checking whether Chrome started the download.', started: 'Chrome started the download.',

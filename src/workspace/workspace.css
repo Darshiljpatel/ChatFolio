@@ -162,6 +162,14 @@ a { color: var(--green); text-underline-offset: .2em; }
 .item-list { list-style: none; margin: 0; padding: .55rem; }
 .file-group + .file-group { border-top: 1px solid var(--rule); }
 .file-group h3 { font-size: .8rem; margin: .6rem .75rem 0; color: var(--muted); }
+.file-filter, .batch-downloads { display: block; padding: .6rem .75rem; font-size: .85rem; }
+.batch-downloads { border-top: 1px solid var(--rule); }
+.file-filter select { width: min(100%, 13rem); margin-left: .25rem; }
+.batch-downloads fieldset { border: 1px solid var(--rule); margin: .65rem 0; }
+.batch-downloads label { display: block; }
+.batch-downloads button { margin-right: .3rem; }
+.batch-downloads ul { padding-left: 1.25rem; }
+.batch-downloads p { margin-block: .2rem .7rem; color: var(--muted); }
 .item-list li + li { margin-top: .35rem; }
 .item { display: flex; align-items: flex-start; gap: .65rem; padding: .72rem; border: 1px solid transparent; border-radius: .45rem; cursor: pointer; }
 .item:hover { background: #f0f2ea; }
