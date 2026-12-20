@@ -20,4 +20,8 @@ Run `npm.cmd run dev` for an unpacked build that rebuilds as files change. Chrom
 
 Run `npm.cmd run lint`, `npm.cmd run typecheck` and `npm.cmd test` for code checks.
 
+## Save a conversation PDF
+
+Open AI2PDF from a ChatGPT conversation, select messages or use **Answers only**, and open **Print / Save as PDF**. In Chrome's dialog choose **Save as PDF** as the destination. Under **More settings**, turn off Chrome's **Headers and footers** if you only want the page numbers added by the extension on Chrome 131 and later. Review print preview before choosing **Save**. [Chrome print margins and page numbers](https://developer.chrome.com/blog/print-margins)
+
 If Chrome reports an extension error, open **Errors** on the AI2PDF card in `chrome://extensions`. To inspect worker errors, click **service worker** on the same card. For workspace errors, open DevTools in the AI2PDF tab and check **Console**. Close the worker inspector when checking normal worker shutdown.

@@ -1,8 +1,9 @@
-import { useId, useRef, useState } from 'react'
+import { useCallback, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { blockText } from '../blocks'
 import type { Block } from '../blocks'
-import { PreviewBlock } from './preview-block'
+import { defaultPrintSettings, filenameStem, PaperContent, PrintOptions, PrintSheet } from './print'
+import type { PrintJob } from './print'
 
 const tabs = [
   { id: 'conversation', label: 'Conversation' },
@@ -55,6 +56,12 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
   const { excluded, hidden } = draft
   const [fileId, setFileId] = useState<string>()
   const selectedTurns = turns.filter((turn) => !excluded.has(turn.id))
+  const [settings, setSettings] = useState(defaultPrintSettings)
+  const [job, setJob] = useState<PrintJob>()
+  const closePrint = useCallback(() => setJob(undefined), [])
+  const visibleBlocks = (turn: PreviewTurn) => ({ ...turn, blocks: turn.blocks.filter((_, index) => !hidden.has(`${turn.id}:${index}`)) })
+  const printable = selectedTurns.map(visibleBlocks).filter((turn) => turn.blocks.length > 0)
+  const paper = { turns: printable, title: draft.title?.trim() || title, settings, date: new Date().toLocaleDateString() }
   const selectedFile = files.find((file) => file.id === fileId) ?? files[0]
 
   function navigateTabs(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -89,17 +96,19 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
   }
 
   return (
-    <main className="workspace">
+    <><main className="workspace">
       <header className="workspace-header">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true" />
           <h1>AI2PDF</h1>
         </div>
         <div className="primary-action">
-          <button className="primary-button" type="button" disabled aria-describedby={`${id}-action-reason`}>
+          <button className="primary-button" type="button" disabled={tab === 'files' || !printable.length || !!job}
+            onClick={() => setJob(paper)} aria-describedby={`${id}-action-reason`}>
             {tab === 'conversation' ? 'Print / Save as PDF' : 'Download original'}
           </button>
-          <p id={`${id}-action-reason`}>{tab === 'conversation' ? 'PDF export is coming in a later step.' : 'PDF downloads are coming in a later step.'}</p>
+          <p id={`${id}-action-reason`}>{tab === 'files' ? 'PDF downloads are coming in a later step.' : printable.length ?
+            `Choose Save as PDF in Chrome. Suggested name ${filenameStem(paper.title)}.pdf` : 'Select a message with visible content to print.'}</p>
         </div>
       </header>
 
@@ -154,7 +163,8 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
                   <span><span className="item-meta">{turn.role}</span><span className="item-name">{turn.title}</span></span>
                 </label>
                 <div className="message-edits">
-                  {turn.role === 'Answer' && <button type="button" onClick={() => edit({ excluded: new Set(turns.filter((item) => item.id !== turn.id).map((item) => item.id)) })}>Select this answer for export</button>}
+                  {turn.role === 'Answer' && <button type="button" disabled={!!job || !visibleBlocks(turn).blocks.length}
+                    onClick={() => setJob({ ...paper, turns: [visibleBlocks(turn)] })}>Export this answer</button>}
                   <details>
                     <summary>Preview blocks</summary>
                     {turn.blocks.map((block, position) => {
@@ -178,16 +188,9 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
             {turns.length > 0 && <label className="document-title">Title <input value={draft.title ?? title} maxLength={180}
               onChange={(event) => edit({ title: event.currentTarget.value })} /></label>}
           </div>
-          <article className="paper">
-            {selectedTurns.length > 0 ? <>
-              <h3>{draft.title?.trim() || title}</h3>
-              {selectedTurns.map((turn) => (
-                <section className="paper-turn" key={turn.id}>
-                  <h4>{turn.role}</h4>
-                  {turn.blocks.map((block, index) => !hidden.has(`${turn.id}:${index}`) && <PreviewBlock block={block} key={index} />)}
-                </section>
-              ))}
-            </> : <EmptyState title={turns.length ? 'Select a message to preview' : 'No preview yet'}
+          <PrintOptions settings={settings} setSettings={setSettings} />
+          <article className={`paper${settings.dark ? ' paper-dark' : ''}`} style={{ fontSize: `${settings.font}pt` }}>
+            {printable.length > 0 ? <PaperContent {...paper} /> : <EmptyState title={turns.length ? 'Select a message to preview' : 'No preview yet'}
               detail={turns.length ? 'Selected messages will appear in conversation order.' : 'The paper preview will display selected conversation messages.'} />}
           </article>
         </section>
@@ -219,6 +222,6 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
           </article>
         </section>
       </section>
-    </main>
+    </main>{job && <PrintSheet job={job} onClose={closePrint} />}</>
   )
 }

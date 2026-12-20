@@ -37,7 +37,7 @@ Keep A, B and C independent in the UI and in verification. Label previews as pre
 - [x] 04 · Connect the source tab through validated contracts.
 - [x] 05 · Capture the displayed ChatGPT conversation branch.
 - [x] 06 · Select responses and edit the export draft.
-- [ ] 07 · Save a searchable conversation PDF.
+- [x] 07 · Save a searchable conversation PDF.
 - [ ] 08 · Preserve equations, code and opt-in images.
 - [ ] 09 · Discover existing PDFs and classify attachment origin.
 - [ ] 10 · Download assistant-generated originals where available.
@@ -55,7 +55,7 @@ Evidence states are **untested**, **fixture tested**, **live verified**, **limit
 
 | Platform | A · Transcript | B · Generated PDF | C · Uploaded PDF |
 | --- | --- | --- | --- |
-| ChatGPT | Untested | Untested | Untested |
+| ChatGPT | Fixture tested | Untested | Untested |
 | Gemini | Untested | Untested | Untested |
 | Claude | Untested | Untested | Untested |
 | Perplexity | Untested | Untested | Untested |
@@ -123,3 +123,8 @@ See [README.md](README.md) for Windows installation, a manual toolbar check and 
 - The reader produces a structured tree for headings, paragraphs, nested lists, quotes, code, tables, emphasis and safe links. The React preview renders that tree and suppresses executable URLs, known private attachment URLs and signed links.
 - Added ordered message selection, Answers only, single-answer selection, Shift ranges, draft title and block visibility editing, Undo and Reset. A rescan starts a new draft because message and block identities are scoped to the previous capture. The original page remains untouched.
 - Lint, type checking, 25 tests and the production build passed. Fixtures covered hostile markup, nested lists, code whitespace, empty selection, undo and a conversation change after editing. Printing is pending Step 07.
+
+## Step 07 verification
+
+- Added the dedicated print view with shared content rendering, A4 and Letter paper, margin and text-size settings, white print output, dark preview, optional title, date and role labels. The Chrome dialog owns the save operation.
+- Lint, type checking, 25 tests and the production build passed. Isolated Chromium printed a synthetic six-page answers-only PDF. Extracted text contained the answer and excluded the prompt, hidden branch and extension controls. Windows PDF rendering showed repeated table headers and page counters on pages 1, 4 and 6. Signed-in conversation export remains unverified.

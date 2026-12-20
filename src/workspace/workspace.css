@@ -82,6 +82,7 @@ a { color: var(--green); text-underline-offset: .2em; }
 }
 
 .primary-button { background: #dce8de; color: #294f3e; border-color: #cbd9cc; }
+.primary-button:enabled { background: var(--green); color: white; border-color: var(--green); }
 .workspace-tools { flex-wrap: wrap; margin-bottom: 1rem; color: var(--muted); font-size: .88rem; }
 .workspace-tools strong { color: var(--ink); }
 .workspace-tools select { margin-left: .3rem; padding: .25rem .45rem; color: var(--ink); background: var(--paper); border: 1px solid #7c8981; border-radius: .25rem; }
@@ -200,6 +201,26 @@ a { color: var(--green); text-underline-offset: .2em; }
 .empty-state p { margin: 0; }
 .empty-state .empty-title { color: var(--ink); font-weight: 650; margin-bottom: .35rem; }
 .paper .empty-state { padding: 0; max-width: 24rem; }
+.print-options { padding: .7rem 1rem 0; font-size: .85rem; }
+.print-options > div { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .55rem; }
+.paper-date { font-size: .82em; color: var(--muted); }
+.paper-dark { background: #222b27; color: #f0f4ed; --green: #b7e1cc; --muted: #c6d1c9; --rule: #59655e; }
+.paper-dark pre, .paper-dark th { background: #35413a; }
+.print-sheet { display: none; }
+
+@media print {
+  :root { color: #141414; background: white; }
+  .workspace { display: none; }
+  .print-sheet { display: block; color: #141414; background: white; width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; border: 0; box-shadow: none; }
+  .print-sheet h3, .print-sheet h4, .print-sheet h5, .print-sheet h6, .print-sheet caption { break-after: avoid; }
+  .print-sheet p { orphans: 2; widows: 2; }
+  .print-sheet .table-scroll { overflow: visible; }
+  .print-sheet table { table-layout: fixed; }
+  .print-sheet thead { display: table-header-group; }
+  .print-sheet tr { break-inside: avoid; }
+  .print-sheet pre { overflow-wrap: anywhere; word-break: break-word; }
+  .print-sheet img { max-width: 100%; max-height: 75vh; object-fit: contain; }
+}
 
 @media (max-width: 46rem) {
   .tab-panel { grid-template-columns: minmax(0, 1fr); }
