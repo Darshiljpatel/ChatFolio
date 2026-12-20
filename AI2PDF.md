@@ -44,7 +44,7 @@ Keep A, B and C independent in the UI and in verification. Label previews as pre
 - [x] 11 · Retrieve uploaded originals where available and verify A, B and C independently.
 - [x] 12 · Manage multiple downloads.
 - [x] 13 · Add Gemini and Claude one at a time.
-- [ ] 14 · Add Perplexity, Microsoft Copilot, DeepSeek and Grok plus selected-text fallback.
+- [x] 14 · Add Perplexity, Microsoft Copilot, DeepSeek and Grok plus selected-text fallback.
 - [ ] 15 · Optionally combine study notes and export Markdown and DOCX.
 - [ ] 16 · Run production-bundle QA and document results in `QA.md`.
 - [ ] 17 · Verify a clean release ZIP and write installation and privacy documentation.
@@ -58,10 +58,10 @@ Evidence states are **untested**, **fixture tested**, **live verified**, **limit
 | ChatGPT | Fixture tested | Fixture tested | Fixture tested |
 | Gemini | Fixture tested | Fixture tested, native handoff | Fixture tested, native handoff |
 | Claude | Fixture tested | Fixture tested, native handoff | Fixture tested, native handoff |
-| Perplexity | Untested | Untested | Untested |
-| Microsoft Copilot | Untested | Untested | Untested |
-| DeepSeek | Untested | Untested | Untested |
-| Grok | Untested | Untested | Untested |
+| Perplexity | Experimental, fixture tested | Experimental, fixture tested native handoff | Experimental, fixture tested native handoff |
+| Microsoft Copilot | Experimental, fixture tested light DOM | Experimental, fixture tested native handoff | Experimental, fixture tested native handoff |
+| DeepSeek | Experimental, fixture tested | Experimental, fixture tested native handoff | Experimental, fixture tested native handoff |
+| Grok | Experimental, fixture tested | Experimental, fixture tested native handoff | Experimental, fixture tested native handoff |
 
 ## Development commands
 
@@ -159,3 +159,8 @@ See [README.md](README.md) for Windows installation, a manual toolbar check and 
 
 - Added Gemini on `gemini.google.com`, reran its fixtures and ChatGPT regressions, then added Claude on `claude.ai`. Exact public hostnames were accessible; signed-in conversation markup was unavailable. Selectors are based on published observations. Unassociated artifact panels stay outside transcript and file capture. [Gemini DOM observations](https://github.com/stevemayne/chat-export-extension) · [Claude DOM observations](https://github.com/JoonJ14/ai-conversation-navigator/blob/main/DOM-REFERENCE.md)
 - Lint, type checking, 35 tests and the production build passed. Chrome produced searchable answers-only PDFs for both providers. Separate generated and uploaded fixture cards reached native handoff, and unsupported controls stayed unavailable. Real provider sessions and transfers remain unverified.
+
+## Step 14 verification
+
+- Added Perplexity, Copilot, DeepSeek and Grok one at a time, rerunning ChatGPT and adapter fixtures after each. These adapters are experimental. Copilot currently covers only accessible light DOM. Signed-in rendered markup and transfer availability remain unverified. [Perplexity](https://www.perplexity.ai/) · [Microsoft Copilot](https://copilot.com/) · [Published provider selectors](https://github.com/aprameyak/ai-context-bridge)
+- Lint, type checking, 40 tests and the production build passed. The provider fixtures distinguish cited content from file cards, check generated and uploaded handoff independently, and leave missing downloads unavailable. Isolated Chrome verified that the explicit fallback used only selected text, preserved whitespace and excluded unselected page content. Lookalike hosts cannot activate known adapters.

@@ -16,5 +16,7 @@ export interface SiteAdapter {
 }
 
 export function matchAdapter(adapters: readonly SiteAdapter[], url: URL): SiteAdapter | undefined {
-  if (url.protocol === 'https:') return adapters.find((adapter) => adapter.hosts.includes(url.hostname))
+  if (url.protocol === 'https:' && !url.port && !url.username && !url.password) {
+    return adapters.find((adapter) => adapter.hosts.includes(url.hostname))
+  }
 }

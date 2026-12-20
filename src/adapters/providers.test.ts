@@ -1,6 +1,10 @@
 import { expect, it, vi } from 'vitest'
 import { gemini } from './gemini'
 import { claude } from './claude'
+import { perplexity } from './perplexity'
+import { copilot } from './copilot'
+import { deepseek } from './deepseek'
+import { grok } from './grok'
 import type { SiteAdapter } from './site-adapter'
 import { createSourceRouter } from '../source-router'
 import { blockText } from '../blocks'
@@ -52,5 +56,60 @@ it('reads Claude messages and file cards while excluding an unassociated artifac
         <div data-testid="artifact-file-card" data-file-name="notes.pdf"><button>Download</button></div>
         <div data-testid="artifact-file-card" data-file-name="missing.pdf"></div></div>
       </div><aside data-testid="artifact-panel">Code artifact<button>Download</button></aside></main>`, ['Claude question', 'Claude answer'])
+  } finally { vi.useRealTimers() }
+})
+
+
+it('reads displayed Perplexity fixture turns and checks file actions independently', () => {
+  vi.useFakeTimers()
+  try {
+    testProvider(perplexity, `<main>
+      <div data-testid="query"><p>Perplexity question</p><div data-file-name="input.pdf"><button>Download</button></div></div>
+      <div data-testid="answer"><p>Perplexity answer</p><div data-file-name="output.pdf"><button>Download</button></div>
+        <div data-file-name="missing.pdf"></div><button hidden>Copy</button></div>
+      <aside><a href="https://example.test/citation.pdf">Cited paper</a></aside>
+    </main>`, ['Perplexity question', 'Perplexity answer'])
+  } finally { vi.useRealTimers() }
+})
+
+
+
+it('reads displayed Microsoft Copilot fixture turns and checks file actions independently', () => {
+  vi.useFakeTimers()
+  try {
+    testProvider(copilot, `<main>
+      <div data-testid="user-message"><p>Microsoft Copilot question</p><div data-file-name="input.pdf"><button>Download</button></div></div>
+      <div data-testid="assistant-message"><p>Microsoft Copilot answer</p><div data-file-name="output.pdf"><button>Download</button></div>
+        <div data-file-name="missing.pdf"></div><button hidden>Copy</button></div>
+      <aside><a href="https://example.test/citation.pdf">Cited paper</a></aside>
+    </main>`, ['Microsoft Copilot question', 'Microsoft Copilot answer'])
+  } finally { vi.useRealTimers() }
+})
+
+
+
+it('reads displayed DeepSeek fixture turns and checks file actions independently', () => {
+  vi.useFakeTimers()
+  try {
+    testProvider(deepseek, `<main>
+      <div data-role="user"><p>DeepSeek question</p><div data-file-name="input.pdf"><button>Download</button></div></div>
+      <div data-role="assistant"><p>DeepSeek answer</p><div data-file-name="output.pdf"><button>Download</button></div>
+        <div data-file-name="missing.pdf"></div><button hidden>Copy</button></div>
+      <aside><a href="https://example.test/citation.pdf">Cited paper</a></aside>
+    </main>`, ['DeepSeek question', 'DeepSeek answer'])
+  } finally { vi.useRealTimers() }
+})
+
+
+
+it('reads displayed Grok fixture turns and checks file actions independently', () => {
+  vi.useFakeTimers()
+  try {
+    testProvider(grok, `<main>
+      <div data-testid="user-message"><p>Grok question</p><div data-file-name="input.pdf"><button>Download</button></div></div>
+      <div data-testid="assistant-message"><p>Grok answer</p><div data-file-name="output.pdf"><button>Download</button></div>
+        <div data-file-name="missing.pdf"></div><button hidden>Copy</button></div>
+      <aside><a href="https://example.test/citation.pdf">Cited paper</a></aside>
+    </main>`, ['Grok question', 'Grok answer'])
   } finally { vi.useRealTimers() }
 })

@@ -83,3 +83,19 @@ it('hands a native download off to the user and rejects a removed control', () =
   tab.button.remove()
   expect(tab.route(request)).toEqual({ type: 'error', code: 'missing-file' })
 })
+
+it('offers only explicitly selected text on unknown hosts and preserves selection whitespace', () => {
+  const tab = fixture('https://fixture.test.example/notes')
+  const selection = vi.spyOn(tab.page, 'getSelection')
+  const selected = ' Only  the chosen\n text. '
+  selection.mockReturnValue({ toString: () => selected } as Selection)
+  expect(tab.route({ type: 'source:scan', sessionId: tab.sessionId })).toEqual({ type: 'error', code: 'unsupported' })
+  expect(selection).not.toHaveBeenCalled()
+  const request = { type: 'source:selection', sessionId: tab.sessionId } as const
+  const reply = tab.route(request)
+  if (reply.type !== 'capture') throw new Error('Expected an explicit selection capture')
+  expect(reply.capture.messages[0]).toMatchObject({ role: 'unknown', blocks: [{ kind: 'paragraph', text: selected, preserveWhitespace: true }] })
+  expect(reply.capture.attachments).toEqual([])
+  selection.mockReturnValue(null)
+  expect(tab.route(request)).toEqual({ type: 'error', code: 'no-selection' })
+})

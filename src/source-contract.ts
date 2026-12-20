@@ -29,6 +29,8 @@ export type Capture = {
 export const sourceErrors = {
   unsupported: 'This site does not have a conversation adapter yet.',
   'no-conversation': 'No rendered conversation was found on the source page.',
+  'no-selection': 'Select text in the source tab and invoke AI2PDF again.',
+  'selection-too-large': 'Select a smaller excerpt and try again.',
   'source-unavailable': 'The source tab is no longer accessible. Reopen AI2PDF from that tab.',
   'stale-capture': 'The source conversation or capture changed. Rescan before using this action.',
   'missing-file': 'The original file control is no longer available.',
@@ -40,6 +42,7 @@ export const sourceErrors = {
 export type SourceError = keyof typeof sourceErrors
 export type SourceRequest =
   | { type: 'source:scan' | 'source:rescan'; sessionId: string; includeImages?: boolean }
+  | { type: 'source:selection'; sessionId: string }
   | { type: 'source:locate' | 'source:download' | 'source:download-status'; sessionId: string; captureId: string; attachmentId: string }
 export type DownloadStatus = 'pending' | 'started' | 'completed' | 'cancelled' | 'failed' | 'unexpected-type' | 'unknown'
 export type SourceReply =
@@ -64,6 +67,7 @@ function list<T>(value: unknown, limit: number, accept: (item: unknown) => item 
 export function isSourceRequest(value: unknown): value is SourceRequest {
   if (!isRecord(value) || !isSessionId(value.sessionId)) return false
   const keys = Object.keys(value).length
+  if (value.type === 'source:selection') return keys === 2
   if (value.type === 'source:scan' || value.type === 'source:rescan') return keys === 2 || (keys === 3 && typeof value.includeImages === 'boolean')
   return (value.type === 'source:locate' || value.type === 'source:download' || value.type === 'source:download-status') && keys === 4 &&
     isSessionId(value.captureId) && isSessionId(value.attachmentId)
@@ -84,6 +88,7 @@ function isBlock(value: unknown, depth = 0): value is Block {
   switch (value.kind) {
     case 'paragraph': case 'heading': return text(value.text, 500_000) &&
       (value.level === undefined || (typeof value.level === 'number' && Number.isInteger(value.level) && value.level >= 1 && value.level <= 6)) &&
+      (value.preserveWhitespace === undefined || typeof value.preserveWhitespace === 'boolean') &&
       (value.inline === undefined || list(value.inline, 2000, (item): item is Inline => isInline(item)))
     case 'code': case 'equation': return text(value.text, 500_000) && (value.language === undefined || text(value.language, 40))
     case 'image': return text(value.alt, 500) && (value.src === undefined || (text(value.src, 600_000) && /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(value.src)))

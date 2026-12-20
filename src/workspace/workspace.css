@@ -159,6 +159,7 @@ a { color: var(--green); text-underline-offset: .2em; }
 .document-title input { max-width: 100%; }
 .paper blockquote { margin-inline: 0; padding-left: 1rem; border-left: 3px solid var(--rule); }
 .paper-turn p { white-space: pre-line; }
+.paper-turn p.selected-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .item-list { list-style: none; margin: 0; padding: .55rem; }
 .file-group + .file-group { border-top: 1px solid var(--rule); }
 .file-group h3 { font-size: .8rem; margin: .6rem .75rem 0; color: var(--muted); }

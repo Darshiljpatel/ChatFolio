@@ -29,6 +29,7 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
   const valid = isSessionId(sessionId)
   const [result, setResult] = useState<{ sessionId: string; reply: WorkspaceReply }>()
   const [requestNumber, setRequestNumber] = useState(0)
+  const [selectedText, setSelectedText] = useState(false)
   const [includeImages, setIncludeImages] = useState(false)
   const [scanResult, setScanResult] = useState<{ sessionId: string; requestNumber: number; reply: SourceReply }>()
 
@@ -60,7 +61,8 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
   useEffect(() => {
     if (!connected) return
     let current = true
-    const request: SourceRequest = { type: requestNumber ? 'source:rescan' : 'source:scan', sessionId, ...(includeImages ? { includeImages: true } : {}) }
+    const request: SourceRequest = selectedText ? { type: 'source:selection', sessionId } :
+      { type: requestNumber ? 'source:rescan' : 'source:scan', sessionId, ...(includeImages ? { includeImages: true } : {}) }
 
     async function scan() {
       let response: SourceReply = { type: 'error', code: 'failed' }
@@ -75,7 +77,7 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
 
     void scan()
     return () => { current = false }
-  }, [connected, includeImages, requestNumber, sessionId])
+  }, [connected, includeImages, requestNumber, selectedText, sessionId])
 
   let scan = connectionState(reply)
   const source = scanResult?.sessionId === sessionId && scanResult.requestNumber === requestNumber ? scanResult.reply : undefined
@@ -83,14 +85,16 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
   if (connected) {
     if (!source) scan = { ...scan, kind: 'loading', label: 'Scanning', detail: 'Reading the source tab…' }
     if (source?.type === 'error') {
-      const kinds = { unsupported: 'unsupported', 'no-conversation': 'empty', 'source-unavailable': 'permission-lost' } as const
+      const kinds = { unsupported: 'unsupported', 'no-conversation': 'empty', 'no-selection': 'empty', 'source-unavailable': 'permission-lost' } as const
       const kind = source.code in kinds ? kinds[source.code as keyof typeof kinds] : 'error'
-      scan = { ...scan, kind, label: { unsupported: 'Unsupported site', empty: 'No conversation', 'permission-lost': 'Access lost', error: 'Scan failed' }[kind], detail: sourceErrors[source.code] }
+      scan = { ...scan, kind, label: source.code === 'no-selection' ? 'No selection' :
+        { unsupported: 'Unsupported site', empty: 'No conversation', 'permission-lost': 'Access lost', error: 'Scan failed' }[kind], detail: sourceErrors[source.code] }
     }
     if (capture) {
       const count = capture.messages.length
       scan = { kind: capture.warnings.length ? 'partial' : count ? 'ready' : 'empty', siteName: capture.source.siteName,
-        label: count ? 'Rendered messages' : 'No messages', detail: `${count} displayed ${count === 1 ? 'message' : 'messages'} found.` }
+        label: capture.source.provider === 'selection' ? 'Selected text' : count ? 'Rendered messages' : 'No messages',
+        detail: capture.source.provider === 'selection' ? 'The preview contains the text selected in the source tab.' : `${count} displayed ${count === 1 ? 'message' : 'messages'} found.` }
     }
   }
 
@@ -100,6 +104,7 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
   })) ?? []
   const first = turns[0]
   const last = turns[turns.length - 1]
+  const offerSelection = connected && (selectedText || (source?.type === 'error' && source.code === 'unsupported'))
   const origins = { generated: 'Assistant-generated', uploaded: 'User-uploaded', unknown: 'Unknown' } as const
   const files: PreviewFile[] = capture?.attachments.map((attachment) => ({
     id: attachment.id, filename: attachment.filename, origin: origins[attachment.origin], evidence: attachment.evidence,
@@ -131,10 +136,14 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
 
   return (
     <WorkspaceView key={capture?.id ?? sessionId} scan={scan} turns={turns} files={files} actOnFile={capture ? actOnFile : undefined}
-      rescan={connected ? () => setRequestNumber((number) => number + 1) : undefined}
+      rescan={connected && !offerSelection ? () => setRequestNumber((number) => number + 1) : undefined}
       toolbarExtra={(connected || sampleHref) && <>
         {sampleHref && <a href={sampleHref}>Open sample workspace</a>}
-        {connected && <label><input type="checkbox" checked={includeImages} onChange={(event) => {
+        {offerSelection && <button type="button" disabled={scan.kind === 'loading'} onClick={() => {
+          setSelectedText(true)
+          setRequestNumber((number) => number + 1)
+        }}>Preview selected text</button>}
+        {connected && !offerSelection && <label><input type="checkbox" checked={includeImages} onChange={(event) => {
           setIncludeImages(event.currentTarget.checked)
           setRequestNumber((number) => number + 1)
         }} /> Include accessible images</label>}

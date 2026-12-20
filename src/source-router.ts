@@ -32,6 +32,18 @@ export function createSourceRouter(document: Document, adapters: readonly SiteAd
     const root = adapter?.findRoot(document)
     const previous = routes.get(request.sessionId)
 
+    if (request.type === 'source:selection') {
+      if (adapter || url.protocol !== 'https:') return { type: 'error', code: 'unavailable' }
+      const text = document.getSelection()?.toString() ?? ''
+      if (!text.trim()) return { type: 'error', code: 'no-selection' }
+      if (text.length > 500_000) return { type: 'error', code: 'selection-too-large' }
+      return { type: 'capture', capture: {
+        id: crypto.randomUUID(), source: { provider: 'selection', siteName: url.hostname, hostname: url.hostname },
+        capturedAt: now, messages: [{ id: crypto.randomUUID(), order: 0, role: 'unknown',
+          blocks: [{ kind: 'paragraph', text, preserveWhitespace: true }] }], attachments: [], warnings: [],
+      } }
+    }
+
     if ('captureId' in request) {
       if (request.type === 'source:download-status') return { type: 'error', code: 'unavailable' }
       if (!adapter || !previous || previous.captureId !== request.captureId || previous.root !== root ||

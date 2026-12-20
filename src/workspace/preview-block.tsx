@@ -19,7 +19,7 @@ function InlineContent({ items }: { items: Inline[] }) {
 
 export function PreviewBlock({ block }: { block: Block }) {
   switch (block.kind) {
-    case 'paragraph': return <p>{block.inline ? <InlineContent items={block.inline} /> : block.text}</p>
+    case 'paragraph': return <p className={block.preserveWhitespace ? 'selected-text' : undefined}>{block.inline ? <InlineContent items={block.inline} /> : block.text}</p>
     case 'heading': {
       const level = Math.min(6, (block.level ?? 1) + 3)
       const Tag = level === 4 ? 'h4' : level === 5 ? 'h5' : 'h6'

@@ -4,7 +4,7 @@ export type Inline =
   | { kind: 'link'; href: string; children: Inline[] }
 
 export type Block =
-  | { kind: 'paragraph' | 'heading'; text: string; inline?: Inline[]; level?: number }
+  | { kind: 'paragraph' | 'heading'; text: string; inline?: Inline[]; level?: number; preserveWhitespace?: boolean }
   | { kind: 'code' | 'equation'; text: string; language?: string }
   | { kind: 'image'; alt: string; src?: string }
   | { kind: 'quote'; children: Block[] }
