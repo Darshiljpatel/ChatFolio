@@ -15,7 +15,7 @@ const turns: PreviewTurn[] = [
         ['Before transfer', '500', '200'], ['Transfer 75', '−75', '+75'], ['After commit', '425', '275'],
       ] },
       { kind: 'equation', text: '500 + 200 = 425 + 275 = 700' },
-      { kind: 'code', text: 'const int amount = 75;\nif (balanceA >= amount) {\n    balanceA -= amount;\n    balanceB += amount;\n}' },
+      { kind: 'code', language: 'cpp', text: 'const int amount = 75;\nif (balanceA >= amount) {\n    balanceA -= amount;\n    balanceB += amount;\n}' },
     ],
   },
 ]

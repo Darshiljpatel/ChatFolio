@@ -26,7 +26,7 @@ function outerMatches(root: Element, selector: string): Element[] {
   })
 }
 
-function readTurns(root: Element): { turns: DisplayedTurn[]; warnings: Warning[] } {
+function readTurns(root: Element, includeImages?: boolean): { turns: DisplayedTurn[]; warnings: Warning[] } {
   const wrappers = outerMatches(root, selectors.turn)
   const candidates = wrappers.length ? wrappers.flatMap((wrapper) => {
     if (!isDisplayed(wrapper)) return []
@@ -36,10 +36,11 @@ function readTurns(root: Element): { turns: DisplayedTurn[]; warnings: Warning[]
   }) : outerMatches(root, selectors.author)
 
   const turns: DisplayedTurn[] = []
+  const images = includeImages ? { count: 0, bytes: 0 } : undefined
   for (const element of new Set(candidates)) {
     if (!isDisplayed(element)) continue
     const content = element.querySelector(selectors.content) ?? element
-    const blocks = isDisplayed(content) ? readBlocks(content) : []
+    const blocks = isDisplayed(content) ? readBlocks(content, images) : []
     if (blocks.length) turns.push({ element, role: roleOf(element), blocks })
   }
 

@@ -17,3 +17,13 @@ it('preserves structured content and strips executable or private links and hidd
   expect(serialized).toContain('    return 0;')
   expect(serialized).not.toMatch(/alert|backend-api|script content|hidden|onclick/)
 })
+
+it('captures only one TeX annotation and requires image opt-in', () => {
+  const content = document.createElement('div')
+  content.innerHTML = '<p>हिन्दी <span class="katex"><math><semantics><annotation encoding="application/x-tex">\\frac{1}{2}</annotation></semantics></math><span class="katex-html">duplicate</span></span></p><div class="katex-display" data-tex="\\begin{matrix}1&amp;2\\end{matrix}"></div><img src="https://example.test/not-loaded.svg" alt="A diagram">'
+  const normal = readBlocks(content)
+  expect(normal.map((block) => block.kind)).toEqual(['paragraph', 'equation'])
+  expect(JSON.stringify(normal)).not.toContain('duplicate')
+  expect(JSON.stringify(normal)).toContain('हिन्दी')
+  expect(readBlocks(content, { count: 0, bytes: 0 }).at(-1)).toEqual({ kind: 'image', alt: 'A diagram' })
+})

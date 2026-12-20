@@ -27,6 +27,7 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
   const valid = isSessionId(sessionId)
   const [result, setResult] = useState<{ sessionId: string; reply: WorkspaceReply }>()
   const [requestNumber, setRequestNumber] = useState(0)
+  const [includeImages, setIncludeImages] = useState(false)
   const [scanResult, setScanResult] = useState<{ sessionId: string; requestNumber: number; reply: SourceReply }>()
 
   useEffect(() => {
@@ -57,7 +58,7 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
   useEffect(() => {
     if (!connected) return
     let current = true
-    const request: SourceRequest = { type: requestNumber ? 'source:rescan' : 'source:scan', sessionId }
+    const request: SourceRequest = { type: requestNumber ? 'source:rescan' : 'source:scan', sessionId, ...(includeImages ? { includeImages: true } : {}) }
 
     async function scan() {
       let response: SourceReply = { type: 'error', code: 'failed' }
@@ -72,7 +73,7 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
 
     void scan()
     return () => { current = false }
-  }, [connected, requestNumber, sessionId])
+  }, [connected, includeImages, requestNumber, sessionId])
 
   let scan = connectionState(reply)
   const source = scanResult?.sessionId === sessionId && scanResult.requestNumber === requestNumber ? scanResult.reply : undefined
@@ -101,7 +102,13 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
   return (
     <WorkspaceView key={capture?.id ?? sessionId} scan={scan} turns={turns}
       rescan={connected ? () => setRequestNumber((number) => number + 1) : undefined}
-      toolbarExtra={sampleHref && <a href={sampleHref}>Open sample workspace</a>}
+      toolbarExtra={(connected || sampleHref) && <>
+        {sampleHref && <a href={sampleHref}>Open sample workspace</a>}
+        {connected && <label><input type="checkbox" checked={includeImages} onChange={(event) => {
+          setIncludeImages(event.currentTarget.checked)
+          setRequestNumber((number) => number + 1)
+        }} /> Include accessible images</label>}
+      </>}
       activity={capture && (capture.warnings.length || first) ? <section className="capture-notes" aria-label="Capture summary">
         {first && <p><strong>First</strong> {first.title}</p>}
         {last && last !== first && <p><strong>Last</strong> {last.title}</p>}

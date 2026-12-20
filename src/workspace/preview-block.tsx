@@ -1,9 +1,14 @@
 import type { Block, Inline } from '../blocks'
 import { safeLink } from '../blocks'
+import { CodeText, MathText } from './stem'
 
 function InlineContent({ items }: { items: Inline[] }) {
   return items.map((item, index) => {
-    if ('text' in item) return item.kind === 'inline-code' ? <code key={index}>{item.text}</code> : <span key={index}>{item.text}</span>
+    if ('text' in item) {
+      if (item.kind === 'inline-code') return <code key={index}>{item.text}</code>
+      if (item.kind === 'math') return <MathText key={index} source={item.text} />
+      return <span key={index}>{item.text}</span>
+    }
     const children = <InlineContent items={item.children} />
     if (item.kind === 'strong') return <strong key={index}>{children}</strong>
     if (item.kind === 'emphasis') return <em key={index}>{children}</em>
@@ -20,8 +25,10 @@ export function PreviewBlock({ block }: { block: Block }) {
       const Tag = level === 4 ? 'h4' : level === 5 ? 'h5' : 'h6'
       return <Tag>{block.inline ? <InlineContent items={block.inline} /> : block.text}</Tag>
     }
-    case 'equation': return <p className="equation">{block.text}</p>
-    case 'code': return <pre><code>{block.text}</code></pre>
+    case 'equation': return <div className="equation"><MathText source={block.text} display /></div>
+    case 'code': return <CodeText text={block.text} language={block.language} />
+    case 'image': return block.src ? <figure className="conversation-image"><img src={block.src} alt={block.alt} /></figure> :
+      <p className="image-placeholder">Image unavailable. {block.alt}</p>
     case 'quote': return <blockquote>{block.children.map((child, index) => <PreviewBlock key={index} block={child} />)}</blockquote>
     case 'list': {
       const Tag = block.ordered ? 'ol' : 'ul'

@@ -10,7 +10,7 @@ export interface SiteAdapter {
   hosts: readonly string[]
   findRoot(document: Document): Element | null
   conversationKey(root: Element, url: URL): string
-  readTurns(root: Element): { turns: DisplayedTurn[]; warnings: Warning[] }
+  readTurns(root: Element, includeImages?: boolean): { turns: DisplayedTurn[]; warnings: Warning[] }
   listAttachments(root: Element, turns: DisplayedTurn[]): AttachmentCandidate[]
   relocateAttachment(root: Element, candidate: AttachmentCandidate): HTMLElement | null
 }

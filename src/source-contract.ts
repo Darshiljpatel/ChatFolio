@@ -38,7 +38,7 @@ export const sourceErrors = {
 
 export type SourceError = keyof typeof sourceErrors
 export type SourceRequest =
-  | { type: 'source:scan' | 'source:rescan'; sessionId: string }
+  | { type: 'source:scan' | 'source:rescan'; sessionId: string; includeImages?: boolean }
   | { type: 'source:locate' | 'source:download'; sessionId: string; captureId: string; attachmentId: string }
 export type SourceReply =
   | { type: 'capture'; capture: Capture }
@@ -60,14 +60,14 @@ function list<T>(value: unknown, limit: number, accept: (item: unknown) => item 
 export function isSourceRequest(value: unknown): value is SourceRequest {
   if (!isRecord(value) || !isSessionId(value.sessionId)) return false
   const keys = Object.keys(value).length
-  if (value.type === 'source:scan' || value.type === 'source:rescan') return keys === 2
+  if (value.type === 'source:scan' || value.type === 'source:rescan') return keys === 2 || (keys === 3 && typeof value.includeImages === 'boolean')
   return (value.type === 'source:locate' || value.type === 'source:download') && keys === 4 &&
     isSessionId(value.captureId) && isSessionId(value.attachmentId)
 }
 
 function isInline(value: unknown, depth = 0): value is Inline {
   if (!isRecord(value) || depth > 12) return false
-  if (value.kind === 'text' || value.kind === 'inline-code') return text(value.text, 500_000)
+  if (value.kind === 'text' || value.kind === 'inline-code' || value.kind === 'math') return text(value.text, value.kind === 'math' ? 4000 : 500_000)
   if (value.kind !== 'strong' && value.kind !== 'emphasis' && value.kind !== 'link') return false
   return (value.kind !== 'link' || (text(value.href, 4096) && safeLink(value.href) === value.href)) &&
     list(value.children, 2000, (child): child is Inline => isInline(child, depth + 1))
@@ -82,6 +82,7 @@ function isBlock(value: unknown, depth = 0): value is Block {
       (value.level === undefined || (typeof value.level === 'number' && Number.isInteger(value.level) && value.level >= 1 && value.level <= 6)) &&
       (value.inline === undefined || list(value.inline, 2000, (item): item is Inline => isInline(item)))
     case 'code': case 'equation': return text(value.text, 500_000) && (value.language === undefined || text(value.language, 40))
+    case 'image': return text(value.alt, 500) && (value.src === undefined || (text(value.src, 600_000) && /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(value.src)))
     case 'quote': return blocks(value.children)
     case 'list': return typeof value.ordered === 'boolean' && list(value.items, 1000, blocks)
     case 'table': return text(value.caption, 500) && cells(value.columns) && list(value.rows, 1000, cells)

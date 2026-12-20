@@ -160,6 +160,6 @@ describe('sample workspace', () => {
     })
     expect(document.activeElement).toBe(select)
     expect(container.querySelector('.scan-label')?.textContent).toBe(status)
-    expect(container.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(scenario === 'partial' ? true : undefined)
+    expect(container.querySelector<HTMLInputElement>('.item input[type="checkbox"]')?.checked).toBe(scenario === 'partial' ? true : undefined)
   })
 })

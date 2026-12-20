@@ -1,8 +1,16 @@
 import { safeLink } from '../blocks'
 import type { Block, Inline } from '../blocks'
 import { ignoredContent } from './dom'
+import { captureImage } from './image-block'
+import type { ImageBudget } from './image-block'
 
 const skip = `${ignoredContent}, iframe, object, embed, svg, audio, video`
+
+function tex(element: Element): string | undefined {
+  const annotation = element.querySelector('annotation[encoding="application/x-tex"]')
+  const value = (element.getAttribute('data-tex') ?? annotation?.textContent)?.trim()
+  return value?.slice(0, 4000)
+}
 
 function visible(element: Element): boolean {
   const style = element.ownerDocument.defaultView?.getComputedStyle(element)
@@ -23,6 +31,13 @@ function inlineNodes(nodes: Iterable<Node>, depth = 0): Inline[] {
       continue
     }
     if (!(node instanceof Element) || !visible(node)) continue
+    if (node.matches('.katex, [data-tex]')) {
+      const source = tex(node)
+      const fallback = node.querySelector('.katex-html')?.textContent?.trim() ?? ''
+      if (source) result.push({ kind: 'math', text: source })
+      else if (fallback) result.push({ kind: 'text', text: fallback })
+      continue
+    }
     const children = inlineNodes(node.childNodes, depth + 1)
     const hrefValue = node.tagName === 'A' && !node.hasAttribute('download') ? node.getAttribute('href') : undefined
     const href = hrefValue ? safeLink(hrefValue, node.baseURI) : undefined
@@ -36,7 +51,7 @@ function inlineNodes(nodes: Iterable<Node>, depth = 0): Inline[] {
   return result
 }
 
-export function readBlocks(root: Element, depth = 0): Block[] {
+export function readBlocks(root: Element, images?: ImageBudget, depth = 0): Block[] {
   if (depth > 12) return []
   const blocks: Block[] = []
   let pending: Node[] = []
@@ -51,6 +66,24 @@ export function readBlocks(root: Element, depth = 0): Block[] {
     if (!(node instanceof Element)) { pending.push(node); continue }
     if (!visible(node)) continue
     const name = node.tagName
+    if (node.matches('.katex-display, [data-display-math]')) {
+      flush()
+      const source = tex(node)
+      const fallback = node.querySelector('.katex-html')?.textContent?.trim() ?? ''
+      if (source) blocks.push({ kind: 'equation', text: source })
+      else if (fallback) blocks.push({ kind: 'paragraph', text: fallback })
+      continue
+    }
+    if (node instanceof HTMLImageElement) {
+      flush()
+      if (images) blocks.push(captureImage(node, images))
+      continue
+    }
+    if (node.tagName === 'P' && node.querySelector('img, .katex-display')) {
+      flush()
+      blocks.push(...readBlocks(node, images, depth + 1))
+      continue
+    }
     if (!node.matches('p, h1, h2, h3, h4, h5, h6, pre, ul, ol, blockquote, table, div, section, article, figure')) {
       pending.push(node)
       continue
@@ -61,10 +94,10 @@ export function readBlocks(root: Element, depth = 0): Block[] {
       const language = [...code.classList].find((item) => item.startsWith('language-'))?.slice(9, 49)
       blocks.push({ kind: 'code', text: code.textContent ?? '', language })
     } else if (name === 'UL' || name === 'OL') {
-      const items = [...node.children].filter((item) => item.tagName === 'LI' && visible(item)).map((item) => readBlocks(item, depth + 1))
+      const items = [...node.children].filter((item) => item.tagName === 'LI' && visible(item)).map((item) => readBlocks(item, images, depth + 1))
       if (items.length) blocks.push({ kind: 'list', ordered: name === 'OL', items })
     } else if (name === 'BLOCKQUOTE') {
-      blocks.push({ kind: 'quote', children: readBlocks(node, depth + 1) })
+      blocks.push({ kind: 'quote', children: readBlocks(node, images, depth + 1) })
     } else if (node instanceof HTMLTableElement) {
       const rows = [...node.rows].filter(visible)
       const first = rows[0]
@@ -76,7 +109,7 @@ export function readBlocks(root: Element, depth = 0): Block[] {
       const inline = inlineNodes(node.childNodes)
       const text = inlineText(inline).trim()
       if (text) blocks.push({ kind: name === 'P' ? 'paragraph' : 'heading', text, inline, level: name === 'P' ? undefined : Number(name[1]) })
-    } else blocks.push(...readBlocks(node, depth + 1))
+    } else blocks.push(...readBlocks(node, images, depth + 1))
   }
   flush()
   return blocks

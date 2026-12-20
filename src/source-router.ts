@@ -48,7 +48,7 @@ export function createSourceRouter(document: Document, adapters: readonly SiteAd
     if (!adapter) return { type: 'error', code: 'unsupported' }
     if (!root) return { type: 'error', code: 'no-conversation' }
 
-    const { turns, warnings } = adapter.readTurns(root)
+    const { turns, warnings } = adapter.readTurns(root, request.includeImages)
     const ids = new Map<Element, string>()
     const messages = turns.map(({ element, role, blocks }, order) => {
       const id = crypto.randomUUID()
