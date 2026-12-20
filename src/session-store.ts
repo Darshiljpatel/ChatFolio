@@ -3,7 +3,7 @@ import type { SourceConnection } from './session'
 const storeName = 'sessions'
 const sessionLifetime = 60 * 60 * 1000
 
-type SessionRecord = { id: string; expiresAt: number; source: SourceConnection; workspaceTabId?: number }
+type SessionRecord = { id: string; expiresAt: number; source: SourceConnection; workspaceTabId?: number; downloads?: Record<string, number | null> }
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -65,4 +65,27 @@ export async function readSession(id: string, workspaceTabId: number, claim = fa
     return request
   })
   return source
+}
+
+export async function sessionDownload(id: string, workspaceTabId: number, key: string,
+  change?: { expected: number | null | undefined; value: number | null | undefined },
+): Promise<{ previous: number | null | undefined; updated: boolean }> {
+  let previous: number | null | undefined
+  let updated = false
+  await runTransaction(change ? 'readwrite' : 'readonly', (store) => {
+    const request: IDBRequest<SessionRecord | undefined> = store.get(id)
+    request.onsuccess = () => {
+      const record = request.result
+      if (!record || record.workspaceTabId !== workspaceTabId || record.expiresAt <= Date.now()) return
+      previous = record.downloads?.[key]
+      if (!change || previous !== change.expected) return
+      const downloads = { ...record.downloads }
+      if (change.value === undefined) delete downloads[key]
+      else downloads[key] = change.value
+      store.put({ ...record, downloads })
+      updated = true
+    }
+    return request
+  })
+  return { previous, updated }
 }

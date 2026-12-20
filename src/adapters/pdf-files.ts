@@ -1,4 +1,5 @@
 import type { AttachmentCandidate, DisplayedTurn } from './site-adapter'
+import { directDownloadUrl } from '../direct-download'
 
 export const chatgptFileCards = '[data-file-name], [data-filename], [data-attachment-name], [data-testid*="file-card"], [data-testid*="file-attachment"], [data-testid*="file-pill"]'
 const hidden = '[hidden], [inert], [aria-hidden="true"], nav, form, [role="toolbar"]'
@@ -29,7 +30,7 @@ function filename(element: Element): string | undefined {
   return pdfName(element.textContent)
 }
 
-function isDownloadControl(element: HTMLElement): boolean {
+export function isDownloadControl(element: HTMLElement): boolean {
   if (element.matches('[disabled], [aria-disabled="true"]')) return false
   return element.hasAttribute('download') || /^download\b/i.test(element.getAttribute('aria-label') ?? element.getAttribute('title') ?? element.textContent?.trim() ?? '')
 }
@@ -64,8 +65,10 @@ export function findPdfAttachments(root: Element, turns: DisplayedTurn[], turnSe
       if (namedPdf) evidence.push('PDF filename')
       if (mime === 'application/pdf') evidence.push('PDF MIME hint')
       if (download) evidence.push('Explicit download control')
+      const direct = origin === 'generated' && download instanceof HTMLAnchorElement && download.hasAttribute('download') &&
+        directDownloadUrl(new URL(root.ownerDocument.URL).hostname, download.href)
       results.push({ element: identity, turn: turn.element, filename: name, size, origin,
-        action: download ? 'native' : 'unavailable', evidence })
+        action: direct ? 'direct' : download ? 'native' : 'unavailable', evidence })
     }
   }
   return results

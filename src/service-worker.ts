@@ -1,8 +1,10 @@
 import { isWorkspaceRequest, workspacePath } from './session'
 import type { SourceConnection, WorkspaceReply } from './session'
 import { readSession, saveSession } from './session-store'
-import { isSourceReply, isSourceRequest } from './source-contract'
+import { isRecord, isSourceReply, isSourceRequest } from './source-contract'
 import type { SourceReply, SourceRequest } from './source-contract'
+import { directDownloadUrl } from './direct-download'
+import { handleDownload } from './worker-downloads'
 
 function isEligible(url: string | undefined): boolean {
   return url?.startsWith('https://') === true
@@ -71,9 +73,23 @@ async function sendToSource(request: SourceRequest, workspaceTabId: number): Pro
   if (source?.status !== 'ready') return { type: 'error', code: 'source-unavailable' }
 
   try {
+    const key = 'captureId' in request ? `${request.captureId}:${request.attachmentId}` : undefined
+    if (request.type === 'source:download-status' && key) return await handleDownload(request.sessionId, workspaceTabId, key)
     const response: unknown = await chrome.tabs.sendMessage(source.tabId, request, { documentId: source.documentId })
+    if (request.type === 'source:download' && key && isRecord(response) && response.type === 'direct-download' && typeof response.url === 'string') {
+      return await handleDownload(request.sessionId, workspaceTabId, key, async () => {
+        const tab = await chrome.tabs.get(source.tabId)
+        const fresh: unknown = await chrome.tabs.sendMessage(source.tabId, request, { documentId: source.documentId })
+        if (tab.url && isRecord(fresh) && fresh.type === 'direct-download' && typeof fresh.url === 'string') {
+          return directDownloadUrl(new URL(tab.url).hostname, fresh.url)
+        }
+      })
+    }
     if (isSourceReply(response)) {
-      if (response.type === 'file-action') await chrome.tabs.update(source.tabId, { active: true })
+      if (response.type === 'file-action') {
+        const tab = await chrome.tabs.update(source.tabId, { active: true })
+        if (tab) await chrome.windows.update(tab.windowId, { focused: true })
+      }
       return response
     }
   } catch {

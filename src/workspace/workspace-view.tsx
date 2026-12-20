@@ -4,6 +4,7 @@ import { blockText } from '../blocks'
 import type { Block } from '../blocks'
 import { defaultPrintSettings, filenameStem, PaperContent, PrintOptions, PrintSheet } from './print'
 import type { PrintJob } from './print'
+import type { AttachmentAction } from '../source-contract'
 
 const tabs = [
   { id: 'conversation', label: 'Conversation' },
@@ -13,7 +14,7 @@ const tabs = [
 type TabId = (typeof tabs)[number]['id']
 export type PreviewTurn = { id: string; role: 'Question' | 'Answer' | 'Unknown'; title: string; blocks: Block[] }
 export type PreviewFile = { id: string; filename: string; origin: 'Assistant-generated' | 'User-uploaded' | 'Unknown'; detail: string;
-  snippet?: string; evidence?: string[]; size?: string }
+  snippet?: string; evidence?: string[]; size?: string; action?: AttachmentAction }
 export type ScanState = {
   kind: 'empty' | 'loading' | 'ready' | 'partial' | 'unsupported' | 'permission-lost' | 'error'
   label: string
@@ -43,12 +44,13 @@ type WorkspaceViewProps = {
   toolbarExtra?: ReactNode
   rescan?: () => void
   activity?: ReactNode
+  actOnFile?: (file: PreviewFile, kind: 'locate' | 'download', report: (status: string) => void) => Promise<void>
 }
 
 type Draft = { excluded: Set<string>; hidden: Set<string>; title?: string }
 const cleanDraft: Draft = { excluded: new Set(), hidden: new Set(), title: undefined }
 
-export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversation', toolbarExtra, rescan, activity }: WorkspaceViewProps) {
+export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversation', toolbarExtra, rescan, activity, actOnFile }: WorkspaceViewProps) {
   const id = useId()
   const [tab, setTab] = useState<TabId>('conversation')
   const [history, setHistory] = useState<Draft[]>([cleanDraft])
@@ -64,6 +66,21 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
   const printable = selectedTurns.map(visibleBlocks).filter((turn) => turn.blocks.length > 0)
   const paper = { turns: printable, title: draft.title?.trim() || title, settings, date: new Date().toLocaleDateString() }
   const selectedFile = files.find((file) => file.id === fileId) ?? files[0]
+  const [fileStatuses, setFileStatuses] = useState<Record<string, string>>({})
+  const busyFiles = useRef(new Set<string>())
+  const [activeFiles, setActiveFiles] = useState(new Set<string>())
+  const canDownload = !!actOnFile && selectedFile?.origin === 'Assistant-generated' && selectedFile.action !== 'unavailable' && !!selectedFile.action
+
+  function runFile(kind: 'locate' | 'download') {
+    if (!actOnFile || !selectedFile || busyFiles.current.has(selectedFile.id)) return
+    const { id } = selectedFile
+    busyFiles.current.add(id)
+    setActiveFiles(new Set(busyFiles.current))
+    void actOnFile(selectedFile, kind, (message) => setFileStatuses((previous) => ({ ...previous, [id]: message }))).finally(() => {
+      busyFiles.current.delete(id)
+      setActiveFiles(new Set(busyFiles.current))
+    })
+  }
 
   function navigateTabs(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let next: number
@@ -104,11 +121,11 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
           <h1>AI2PDF</h1>
         </div>
         <div className="primary-action">
-          <button className="primary-button" type="button" disabled={tab === 'files' || !printable.length || !!job}
-            onClick={() => setJob(paper)} aria-describedby={`${id}-action-reason`}>
-            {tab === 'conversation' ? 'Print / Save as PDF' : 'Download original'}
+          <button className="primary-button" type="button" disabled={tab === 'files' ? !canDownload || (selectedFile && activeFiles.has(selectedFile.id)) : !printable.length || !!job}
+            onClick={() => tab === 'files' ? runFile('download') : setJob(paper)} aria-describedby={`${id}-action-reason`}>
+            {tab === 'conversation' ? 'Print / Save as PDF' : selectedFile?.action === 'native' && canDownload ? 'Use site download' : 'Download original'}
           </button>
-          <p id={`${id}-action-reason`}>{tab === 'files' ? 'PDF downloads are coming in a later step.' : printable.length ?
+          <p id={`${id}-action-reason`}>{tab === 'files' ? selectedFile?.detail ?? 'Select a PDF to see available actions.' : printable.length ?
             `Choose Save as PDF in Chrome. Suggested name ${filenameStem(paper.title)}.pdf` : 'Select a message with visible content to print.'}</p>
         </div>
       </header>
@@ -228,6 +245,8 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
                 {selectedFile.size && <><dt>Size</dt><dd>{selectedFile.size}</dd></>}
                 {selectedFile.evidence?.length ? <><dt>Evidence</dt><dd>{selectedFile.evidence.join(' · ')}</dd></> : null}
               </dl>
+              {actOnFile && <button type="button" disabled={activeFiles.has(selectedFile.id)} onClick={() => runFile('locate')}>Locate in chat</button>}
+              {fileStatuses[selectedFile.id] && <p role="status">{fileStatuses[selectedFile.id]}</p>}
             </> : <EmptyState title="No file selected" detail="File details will appear here when you select a PDF." />}
           </article>
         </section>

@@ -21,7 +21,7 @@ const adapter: SiteAdapter = {
 function fixture(url = 'https://fixture.test/c/first') {
   const page = document.implementation.createHTMLDocument()
   Object.defineProperty(page, 'URL', { value: url, writable: true })
-  page.body.innerHTML = '<main data-conversation="first"><article><button>notes.pdf</button></article></main>'
+  page.body.innerHTML = '<main data-conversation="first"><article><button aria-label="Download notes.pdf">notes.pdf</button></article></main>'
   const button = page.querySelector('button')!
   button.scrollIntoView = vi.fn()
   button.focus = vi.fn()
@@ -72,4 +72,14 @@ it('rejects lookalike domains, unexpected messages and arbitrary download URLs',
   const action = scan(first)
   expect(isSourceRequest({ ...action, type: 'source:download', url: 'https://example.test/notes.pdf' })).toBe(false)
   expect(isSourceReply({ type: 'error', code: 'toString' })).toBe(false)
+})
+
+it('hands a native download off to the user and rejects a removed control', () => {
+  const tab = fixture()
+  const request = { ...scan(tab), type: 'source:download' as const }
+  const click = vi.spyOn(tab.button, 'click')
+  expect(tab.route(request)).toEqual({ type: 'file-action', status: 'handoff' })
+  expect(click).not.toHaveBeenCalled()
+  tab.button.remove()
+  expect(tab.route(request)).toEqual({ type: 'error', code: 'missing-file' })
 })

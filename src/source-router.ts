@@ -1,6 +1,8 @@
 import { matchAdapter } from './adapters/site-adapter'
 import type { AttachmentCandidate, SiteAdapter } from './adapters/site-adapter'
-import type { Attachment, SourceReply, SourceRequest } from './source-contract'
+import type { Attachment, ContentReply, SourceRequest } from './source-contract'
+import { directDownloadUrl } from './direct-download'
+import { isDownloadControl } from './adapters/pdf-files'
 
 type Route = {
   captureId: string
@@ -19,7 +21,7 @@ export function createSourceRouter(document: Document, adapters: readonly SiteAd
     routes.delete(id)
   }
 
-  return function route(request: SourceRequest): SourceReply {
+  return function route(request: SourceRequest): ContentReply {
     const now = Date.now()
     for (const [id, previous] of routes) {
       if (previous.expiresAt <= now || previous.href !== document.URL || !previous.root.isConnected) clearRoute(id, previous)
@@ -31,17 +33,27 @@ export function createSourceRouter(document: Document, adapters: readonly SiteAd
     const previous = routes.get(request.sessionId)
 
     if ('captureId' in request) {
+      if (request.type === 'source:download-status') return { type: 'error', code: 'unavailable' }
       if (!adapter || !previous || previous.captureId !== request.captureId || previous.root !== root ||
         adapter.conversationKey(previous.root, url) !== previous.conversationKey) {
         return { type: 'error', code: 'stale-capture' }
       }
       const candidate = previous.files.get(request.attachmentId)
       const control = candidate && adapter.relocateAttachment(previous.root, candidate)
-      if (!control) return { type: 'error', code: 'missing-file' }
-      if (request.type === 'source:download') return { type: 'error', code: 'unavailable' }
+      if (!control || !candidate) return { type: 'error', code: 'missing-file' }
+      if (request.type === 'source:download') {
+        if (candidate.origin !== 'generated' || !isDownloadControl(control)) return { type: 'error', code: 'unavailable' }
+        if (candidate.action === 'direct' && control.tagName === 'A' && control.hasAttribute('download')) {
+          const currentUrl = directDownloadUrl(url.hostname, (control as HTMLAnchorElement).href)
+          if (!currentUrl) return { type: 'error', code: 'missing-file' }
+          return { type: 'direct-download', url: currentUrl }
+        }
+        if (candidate.action !== 'native') return { type: 'error', code: 'unavailable' }
+      }
       control.scrollIntoView({ block: 'center' })
       control.focus({ preventScroll: true })
-      return { type: 'file-action', status: 'located' }
+      control.animate?.([{ outline: '3px solid #2269b2', outlineOffset: '3px' }, { outline: '3px solid transparent', outlineOffset: '3px' }], { duration: 3500 })
+      return { type: 'file-action', status: request.type === 'source:locate' ? 'located' : 'handoff' }
     }
 
     if (previous) clearRoute(request.sessionId, previous)

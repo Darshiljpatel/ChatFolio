@@ -64,5 +64,10 @@ export const chatgpt: SiteAdapter = {
   conversationKey: (_root, url) => url.pathname,
   readTurns,
   listAttachments: (root, turns) => findPdfAttachments(root, turns, selectors.turn, chatgptFileCards),
-  relocateAttachment: (root, candidate) => root.contains(candidate.element) && fileVisible(candidate.element) ? candidate.element : null,
+  relocateAttachment: (root, candidate) => {
+    const current = findPdfAttachments(root, readTurns(root).turns, selectors.turn, chatgptFileCards).find((item) =>
+      item.element === candidate.element && item.turn === candidate.turn && item.filename === candidate.filename &&
+      item.origin === candidate.origin && item.action === candidate.action)
+    return current && fileVisible(current.element) ? current.element : null
+  },
 }

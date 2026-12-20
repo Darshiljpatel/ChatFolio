@@ -6,6 +6,7 @@ import type { SourceReply, SourceRequest } from '../source-contract'
 import { WorkspaceView } from './workspace-view'
 import type { PreviewFile, PreviewTurn, ScanState } from './workspace-view'
 import { blockText } from '../blocks'
+import { allowDownloads, fileReplyLabel, fileRequest } from './file-actions'
 
 function connectionState(reply: WorkspaceReply | undefined): ScanState {
   if (!reply) return { kind: 'loading', label: 'Connecting', detail: 'Connecting to the source tab…' }
@@ -101,12 +102,30 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
   const origins = { generated: 'Assistant-generated', uploaded: 'User-uploaded', unknown: 'Unknown' } as const
   const files: PreviewFile[] = capture?.attachments.map((attachment) => ({
     id: attachment.id, filename: attachment.filename, origin: origins[attachment.origin], evidence: attachment.evidence,
-    size: attachment.size, snippet: turns.find(({ id }) => id === attachment.messageId)?.title,
-    detail: attachment.action === 'native' ? 'The source page shows a download control.' : 'The source page shows no available download.',
+    size: attachment.size, snippet: turns.find(({ id }) => id === attachment.messageId)?.title, action: attachment.action,
+    detail: attachment.origin !== 'generated' ? 'Original retrieval is unavailable for this file.' :
+      { direct: 'Chrome can download this file from the link offered by the site.', native: 'The source page shows a download control.', unavailable: 'The source page shows no available download.' }[attachment.action],
   })) ?? []
 
+  async function actOnFile(file: PreviewFile, kind: 'locate' | 'download', report: (status: string) => void) {
+    if (!capture) return
+    if (kind === 'download' && file.action === 'direct' && !await allowDownloads()) {
+      report(sourceErrors['permission-denied'])
+      return
+    }
+    const target = { sessionId, captureId: capture.id, attachmentId: file.id }
+    let response = await fileRequest({ ...target, type: kind === 'locate' ? 'source:locate' : 'source:download' })
+    report(fileReplyLabel(response))
+    for (let attempt = 0; attempt < 60 && response.type === 'download-status' &&
+      (response.status === 'started' || response.status === 'pending'); attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      response = await fileRequest({ ...target, type: 'source:download-status' })
+      report(fileReplyLabel(response))
+    }
+  }
+
   return (
-    <WorkspaceView key={capture?.id ?? sessionId} scan={scan} turns={turns} files={files}
+    <WorkspaceView key={capture?.id ?? sessionId} scan={scan} turns={turns} files={files} actOnFile={capture ? actOnFile : undefined}
       rescan={connected ? () => setRequestNumber((number) => number + 1) : undefined}
       toolbarExtra={(connected || sampleHref) && <>
         {sampleHref && <a href={sampleHref}>Open sample workspace</a>}

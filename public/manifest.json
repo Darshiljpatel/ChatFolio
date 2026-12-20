@@ -5,6 +5,7 @@
   "minimum_chrome_version": "106",
   "description": "Open a local workspace for the current browser tab.",
   "permissions": ["activeTab", "scripting"],
+  "optional_permissions": ["downloads"],
   "background": { "service_worker": "service-worker.js", "type": "module" },
   "action": {
     "default_title": "Open AI2PDF",

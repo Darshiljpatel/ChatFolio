@@ -40,7 +40,7 @@ Keep A, B and C independent in the UI and in verification. Label previews as pre
 - [x] 07 · Save a searchable conversation PDF.
 - [x] 08 · Preserve equations, code and opt-in images.
 - [x] 09 · Discover existing PDFs and classify attachment origin.
-- [ ] 10 · Download assistant-generated originals where available.
+- [x] 10 · Download assistant-generated originals where available.
 - [ ] 11 · Retrieve uploaded originals where available and verify A, B and C independently.
 - [ ] 12 · Manage multiple downloads.
 - [ ] 13 · Add Gemini and Claude one at a time.
@@ -55,7 +55,7 @@ Evidence states are **untested**, **fixture tested**, **live verified**, **limit
 
 | Platform | A · Transcript | B · Generated PDF | C · Uploaded PDF |
 | --- | --- | --- | --- |
-| ChatGPT | Fixture tested | Untested | Untested |
+| ChatGPT | Fixture tested | Fixture tested | Untested |
 | Gemini | Untested | Untested | Untested |
 | Claude | Untested | Untested | Untested |
 | Perplexity | Untested | Untested | Untested |
@@ -139,3 +139,8 @@ See [README.md](README.md) for Windows installation, a manual toolbar check and 
 
 - ChatGPT PDF discovery reads visible file cards and explicit download controls inside turns. The workspace groups assistant-generated, user-uploaded and unknown candidates and shows available evidence, size and the related message. Discovery makes no requests and starts no downloads.
 - Lint, type checking, 27 tests and the production build passed. DOM fixtures covered identical names, MIME hints, signed extensionless links with visible file-card evidence, cited PDFs, hidden cards, disabled controls and ambiguous origin. Signed-in file-card layouts remain unverified.
+
+## Step 10 verification
+
+- Added locate, trusted site-control handoff and an optional Chrome direct download action for exact allowlisted HTTPS download anchors. The source document revalidates the control; the worker re-resolves a direct link immediately before starting. The session records only the Chrome download ID and an internal per-file reservation to prevent duplicate starts. The permission is requested only for direct user actions. [Chrome downloads API](https://developer.chrome.com/docs/extensions/reference/api/downloads)
+- Lint, type checking, 30 tests and the production build passed. Unit fixtures covered permission denial, duplicates, expired or removed routes, interrupted downloads and unexpected MIME. In isolated Chrome, the native handoff waited for a site click and the saved PDF bytes matched the fixture. Live ChatGPT downloads and actual CDN transfers are unverified.

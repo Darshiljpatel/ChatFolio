@@ -33,17 +33,21 @@ export const sourceErrors = {
   'stale-capture': 'The source conversation or capture changed. Rescan before using this action.',
   'missing-file': 'The original file control is no longer available.',
   unavailable: 'This action is unavailable for the selected file.',
+  'permission-denied': 'Allow the optional downloads permission to start a direct download.',
   failed: 'AI2PDF could not complete the source request.',
 } as const
 
 export type SourceError = keyof typeof sourceErrors
 export type SourceRequest =
   | { type: 'source:scan' | 'source:rescan'; sessionId: string; includeImages?: boolean }
-  | { type: 'source:locate' | 'source:download'; sessionId: string; captureId: string; attachmentId: string }
+  | { type: 'source:locate' | 'source:download' | 'source:download-status'; sessionId: string; captureId: string; attachmentId: string }
+export type DownloadStatus = 'pending' | 'started' | 'completed' | 'cancelled' | 'failed' | 'unexpected-type' | 'unknown'
 export type SourceReply =
   | { type: 'capture'; capture: Capture }
   | { type: 'file-action'; status: 'located' | 'handoff' }
+  | { type: 'download-status'; status: DownloadStatus }
   | { type: 'error'; code: SourceError }
+export type ContentReply = SourceReply | { type: 'direct-download'; url: string }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -61,7 +65,7 @@ export function isSourceRequest(value: unknown): value is SourceRequest {
   if (!isRecord(value) || !isSessionId(value.sessionId)) return false
   const keys = Object.keys(value).length
   if (value.type === 'source:scan' || value.type === 'source:rescan') return keys === 2 || (keys === 3 && typeof value.includeImages === 'boolean')
-  return (value.type === 'source:locate' || value.type === 'source:download') && keys === 4 &&
+  return (value.type === 'source:locate' || value.type === 'source:download' || value.type === 'source:download-status') && keys === 4 &&
     isSessionId(value.captureId) && isSessionId(value.attachmentId)
 }
 
@@ -130,5 +134,7 @@ export function isSourceReply(value: unknown): value is SourceReply {
   if (!isRecord(value)) return false
   if (value.type === 'capture') return isCapture(value.capture)
   if (value.type === 'file-action') return value.status === 'located' || value.status === 'handoff'
+  if (value.type === 'download-status') return typeof value.status === 'string' &&
+    ['pending', 'started', 'completed', 'cancelled', 'failed', 'unexpected-type', 'unknown'].includes(value.status)
   return value.type === 'error' && typeof value.code === 'string' && Object.hasOwn(sourceErrors, value.code)
 }
