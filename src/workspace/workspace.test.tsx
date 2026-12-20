@@ -31,6 +31,24 @@ async function render(id = sessionId) {
 }
 
 describe('workspace connection', () => {
+  it('resets the capture-specific draft when the source conversation changes on rescan', async () => {
+    const capture = (text: string) => ({ type: 'capture', capture: { id: crypto.randomUUID(),
+      source: { provider: 'chatgpt', hostname: 'chatgpt.com', siteName: 'ChatGPT' }, capturedAt: Date.now(),
+      messages: [{ id: crypto.randomUUID(), role: 'assistant', order: 0, blocks: [{ kind: 'paragraph', text }] }],
+      attachments: [], warnings: [],
+    } })
+    sendMessage.mockResolvedValueOnce({ status: 'ready', siteName: 'ChatGPT' })
+      .mockResolvedValueOnce(capture('Old conversation')).mockResolvedValueOnce(capture('New conversation'))
+    await render()
+    const question = container.querySelector<HTMLInputElement>('.item input')!
+    await act(async () => { question.click() })
+    expect(container.querySelector('.paper')?.textContent).not.toContain('Old conversation')
+    const rescan = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Rescan')!
+    await act(async () => { rescan.click() })
+    expect(container.querySelector('.paper')?.textContent).toContain('New conversation')
+    expect(sendMessage).toHaveBeenLastCalledWith({ type: 'source:rescan', sessionId })
+  })
+
   it('sends only its session ID and shows a successful connection', async () => {
     sendMessage.mockResolvedValueOnce({ status: 'ready', siteName: 'example.com' })
       .mockResolvedValueOnce({ type: 'error', code: 'unsupported' })
@@ -80,6 +98,23 @@ async function pressKey(element: HTMLElement, key: string) {
 }
 
 describe('sample workspace', () => {
+  it('selects only answers, hides a block, and can undo and reset', async () => {
+    await renderSample()
+    const action = (name: string) => [...container.querySelectorAll('button')].find((button) => button.textContent === name)!
+    const paper = () => container.querySelector('.paper')?.textContent
+    await act(async () => { action('Answers only').click() })
+    expect(paper()).not.toContain('How do DBMS')
+    const codeOption = [...container.querySelectorAll('details label')].find((label) => label.textContent?.includes('const int'))?.querySelector('input')
+    await act(async () => { codeOption?.click() })
+    expect(paper()).not.toContain('const int')
+    await act(async () => { action('Undo').click() })
+    expect(paper()).toContain('const int')
+    await act(async () => { action('Clear').click() })
+    expect(paper()).toContain('Select a message to preview')
+    await act(async () => { action('Reset').click() })
+    expect(paper()).toContain('How do DBMS')
+  })
+
   it('moves focus and switches panels with the tab arrow keys', async () => {
     await renderSample()
     const [conversation, files] = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')]

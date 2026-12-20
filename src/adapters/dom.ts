@@ -9,11 +9,3 @@ export function isDisplayed(element: Element): boolean {
   }
   return true
 }
-
-export function readVisibleText(element: Element): string {
-  const clone = element.cloneNode(true) as Element
-  clone.querySelectorAll(ignoredContent).forEach((child) => child.remove())
-  clone.querySelectorAll('br').forEach((lineBreak) => lineBreak.replaceWith('\n'))
-  clone.querySelectorAll('p, li, pre, blockquote, tr, h1, h2, h3, h4, h5, h6').forEach((block) => block.after('\n'))
-  return (clone.textContent ?? '').trim()
-}

@@ -36,7 +36,7 @@ Keep A, B and C independent in the UI and in verification. Label previews as pre
 - [x] 03 · Design the workspace and development-only synthetic examples.
 - [x] 04 · Connect the source tab through validated contracts.
 - [x] 05 · Capture the displayed ChatGPT conversation branch.
-- [ ] 06 · Select responses and edit the export draft.
+- [x] 06 · Select responses and edit the export draft.
 - [ ] 07 · Save a searchable conversation PDF.
 - [ ] 08 · Preserve equations, code and opt-in images.
 - [ ] 09 · Discover existing PDFs and classify attachment origin.
@@ -117,3 +117,9 @@ See [README.md](README.md) for Windows installation, a manual toolbar check and 
 - Added the ChatGPT reader, scan and rescan in the workspace, rendered-message count, boundary snippets and warnings about partial history, streaming and unknown roles. Users can load older history in the source tab and rescan.
 - The legacy and newer DOM selectors are based on publicly reported markup. The public landing page exposed no conversation for inspection. The modern layout is a fixture-tested assumption, and the signed-in UI remains unverified. [Reported thread markup](https://github.com/nowledge-co/community/issues/942)
 - Lint, type checking, 22 tests and the production build passed. Isolated Chrome captured visible fixture turns and excluded a hidden alternative. Fixtures also covered repeated text and explicit unknown roles. End-to-end PDF export remains untested.
+
+## Step 06 verification
+
+- The reader produces a structured tree for headings, paragraphs, nested lists, quotes, code, tables, emphasis and safe links. The React preview renders that tree and suppresses executable URLs, known private attachment URLs and signed links.
+- Added ordered message selection, Answers only, single-answer selection, Shift ranges, draft title and block visibility editing, Undo and Reset. A rescan starts a new draft because message and block identities are scoped to the previous capture. The original page remains untouched.
+- Lint, type checking, 25 tests and the production build passed. Fixtures covered hostile markup, nested lists, code whitespace, empty selection, undo and a conversation change after editing. Printing is pending Step 07.

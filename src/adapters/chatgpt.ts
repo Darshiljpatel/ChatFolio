@@ -1,4 +1,5 @@
-import { isDisplayed, readVisibleText } from './dom'
+import { isDisplayed } from './dom'
+import { readBlocks } from './read-blocks'
 import type { DisplayedTurn, SiteAdapter } from './site-adapter'
 import type { Role, Warning } from '../source-contract'
 
@@ -38,8 +39,8 @@ function readTurns(root: Element): { turns: DisplayedTurn[]; warnings: Warning[]
   for (const element of new Set(candidates)) {
     if (!isDisplayed(element)) continue
     const content = element.querySelector(selectors.content) ?? element
-    const text = isDisplayed(content) ? readVisibleText(content) : ''
-    if (text) turns.push({ element, role: roleOf(element), blocks: [{ kind: 'paragraph', text }] })
+    const blocks = isDisplayed(content) ? readBlocks(content) : []
+    if (blocks.length) turns.push({ element, role: roleOf(element), blocks })
   }
 
   const warnings: Warning[] = []

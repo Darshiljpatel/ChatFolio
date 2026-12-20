@@ -1,4 +1,5 @@
-import type { Attachment, Block, Provider, Role, Warning } from '../source-contract'
+import type { Attachment, Provider, Role, Warning } from '../source-contract'
+import type { Block } from '../blocks'
 
 export type DisplayedTurn = { element: Element; role: Role; blocks: Block[] }
 export type AttachmentCandidate = Omit<Attachment, 'id' | 'messageId'> & { element: HTMLElement; turn: Element }

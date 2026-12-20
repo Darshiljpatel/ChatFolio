@@ -1,5 +1,8 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
+import { blockText } from '../blocks'
+import type { Block } from '../blocks'
+import { PreviewBlock } from './preview-block'
 
 const tabs = [
   { id: 'conversation', label: 'Conversation' },
@@ -7,10 +10,6 @@ const tabs = [
 ] as const
 
 type TabId = (typeof tabs)[number]['id']
-type Block =
-  | { kind: 'paragraph' | 'equation' | 'code'; text: string }
-  | { kind: 'table'; caption: string; columns: string[]; rows: string[][] }
-
 export type PreviewTurn = { id: string; role: 'Question' | 'Answer' | 'Unknown'; title: string; blocks: Block[] }
 export type PreviewFile = { id: string; filename: string; origin: 'Assistant-generated' | 'User-uploaded'; detail: string }
 export type ScanState = {
@@ -30,25 +29,6 @@ const statusDescriptions: Record<ScanState['kind'], string> = {
   error: 'The workspace could not load items from the source page.',
 }
 
-function PreviewBlock({ block }: { block: Block }) {
-  switch (block.kind) {
-    case 'paragraph': return <p>{block.text}</p>
-    case 'equation': return <p className="equation">{block.text}</p>
-    case 'code': return <pre><code>{block.text}</code></pre>
-    case 'table': return (
-      <div className="table-scroll" tabIndex={0} role="region" aria-label={block.caption}>
-        <table>
-          <caption>{block.caption}</caption>
-          <thead><tr>{block.columns.map((column) => <th key={column} scope="col">{column}</th>)}</tr></thead>
-          <tbody>{block.rows.map((row, rowIndex) => (
-            <tr key={rowIndex}>{row.map((cell, index) => <td key={index}>{cell}</td>)}</tr>
-          ))}</tbody>
-        </table>
-      </div>
-    )
-  }
-}
-
 function EmptyState({ title, detail }: { title: string; detail: string }) {
   return <div className="empty-state"><p className="empty-title">{title}</p><p>{detail}</p></div>
 }
@@ -63,10 +43,16 @@ type WorkspaceViewProps = {
   activity?: ReactNode
 }
 
+type Draft = { excluded: Set<string>; hidden: Set<string>; title?: string }
+const cleanDraft: Draft = { excluded: new Set(), hidden: new Set(), title: undefined }
+
 export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversation', toolbarExtra, rescan, activity }: WorkspaceViewProps) {
   const id = useId()
   const [tab, setTab] = useState<TabId>('conversation')
-  const [excluded, setExcluded] = useState(() => new Set<string>())
+  const [history, setHistory] = useState<Draft[]>([cleanDraft])
+  const anchor = useRef<number | undefined>(undefined)
+  const draft = history.at(-1) ?? cleanDraft
+  const { excluded, hidden } = draft
   const [fileId, setFileId] = useState<string>()
   const selectedTurns = turns.filter((turn) => !excluded.has(turn.id))
   const selectedFile = files.find((file) => file.id === fileId) ?? files[0]
@@ -87,13 +73,19 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
     document.getElementById(`${id}-${nextTab.id}`)?.focus()
   }
 
-  function setSelected(turnId: string, included: boolean) {
-    setExcluded((current) => {
-      const next = new Set(current)
-      if (included) next.delete(turnId)
-      else next.add(turnId)
-      return next
-    })
+  function edit(change: Partial<Draft>) {
+    setHistory((previous) => [...previous.slice(-39), { ...(previous.at(-1) ?? cleanDraft), ...change }])
+  }
+
+  function setSelected(index: number, included: boolean, range: boolean) {
+    const start = range ? anchor.current ?? index : index
+    anchor.current = index
+    const next = new Set(excluded)
+    for (const turn of turns.slice(Math.min(index, start), Math.max(index, start) + 1)) {
+      if (included) next.delete(turn.id)
+      else next.add(turn.id)
+    }
+    edit({ excluded: next })
   }
 
   return (
@@ -145,27 +137,54 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
             <h2 id={`${id}-turns-title`}>Messages</h2>
             <span>{selectedTurns.length} of {turns.length} selected</span>
           </div>
+          {turns.length > 0 && <div className="draft-controls">
+            <button type="button" onClick={() => edit({ excluded: new Set() })}>All loaded</button>
+            <button type="button" onClick={() => edit({ excluded: new Set(turns.filter((turn) => turn.role !== 'Answer').map((turn) => turn.id)) })}>Answers only</button>
+            <button type="button" onClick={() => edit({ excluded: new Set(turns.map((turn) => turn.id)) })}>Clear</button>
+            <button type="button" disabled={history.length < 2} onClick={() => setHistory((previous) => previous.slice(0, -1))}>Undo</button>
+            <button type="button" onClick={() => { anchor.current = undefined; edit(cleanDraft) }}>Reset</button>
+            <p>Hold Shift to change a range.</p>
+          </div>}
           {turns.length > 0 ? <ul className="item-list">
-            {turns.map((turn) => (
+            {turns.map((turn, index) => (
               <li key={turn.id}>
                 <label className="item">
-                  <input type="checkbox" checked={!excluded.has(turn.id)} onChange={(event) => setSelected(turn.id, event.currentTarget.checked)} />
+                  <input type="checkbox" checked={!excluded.has(turn.id)} onChange={(event) => setSelected(index, event.currentTarget.checked,
+                    event.nativeEvent instanceof MouseEvent && event.nativeEvent.shiftKey)} />
                   <span><span className="item-meta">{turn.role}</span><span className="item-name">{turn.title}</span></span>
                 </label>
+                <div className="message-edits">
+                  {turn.role === 'Answer' && <button type="button" onClick={() => edit({ excluded: new Set(turns.filter((item) => item.id !== turn.id).map((item) => item.id)) })}>Select this answer for export</button>}
+                  <details>
+                    <summary>Preview blocks</summary>
+                    {turn.blocks.map((block, position) => {
+                      const key = `${turn.id}:${position}`
+                      return <label key={key}><input type="checkbox" checked={!hidden.has(key)} onChange={(event) => {
+                        const next = new Set(hidden)
+                        if (event.currentTarget.checked) next.delete(key)
+                        else next.add(key)
+                        edit({ hidden: next })
+                      }} /> {blockText(block).replace(/\s+/g, ' ').slice(0, 65) || block.kind}</label>
+                    })}
+                  </details>
+                </div>
               </li>
             ))}
           </ul> : <EmptyState title="No messages" detail={statusDescriptions[scan.kind]} />}
         </aside>
 
         <section className="preview" aria-labelledby={`${id}-preview-title`}>
-          <div className="region-heading"><h2 id={`${id}-preview-title`}>Paper preview</h2></div>
+          <div className="region-heading"><h2 id={`${id}-preview-title`}>Paper preview</h2>
+            {turns.length > 0 && <label className="document-title">Title <input value={draft.title ?? title} maxLength={180}
+              onChange={(event) => edit({ title: event.currentTarget.value })} /></label>}
+          </div>
           <article className="paper">
             {selectedTurns.length > 0 ? <>
-              <h3>{title}</h3>
+              <h3>{draft.title?.trim() || title}</h3>
               {selectedTurns.map((turn) => (
                 <section className="paper-turn" key={turn.id}>
                   <h4>{turn.role}</h4>
-                  {turn.blocks.map((block, index) => <PreviewBlock block={block} key={index} />)}
+                  {turn.blocks.map((block, index) => !hidden.has(`${turn.id}:${index}`) && <PreviewBlock block={block} key={index} />)}
                 </section>
               ))}
             </> : <EmptyState title={turns.length ? 'Select a message to preview' : 'No preview yet'}

@@ -148,6 +148,16 @@ a { color: var(--green); text-underline-offset: .2em; }
 
 .region-heading h2 { margin: 0; font-size: .95rem; }
 .region-heading span { color: var(--muted); font-size: .77rem; }
+.draft-controls, .message-edits { display: flex; gap: .4rem; flex-wrap: wrap; padding: .6rem; font-size: .8rem; }
+.draft-controls button, .message-edits button, .document-title input { border: 1px solid var(--rule); border-radius: .3rem; padding: .3rem .45rem; background: var(--paper); color: var(--ink); }
+.draft-controls button:disabled { opacity: .6; }
+.draft-controls p { width: 100%; margin: 0; color: var(--muted); }
+.message-edits details { width: 100%; }
+.message-edits details label { display: block; margin-left: .5rem; }
+.document-title { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .8rem; }
+.document-title input { max-width: 100%; }
+.paper blockquote { margin-inline: 0; padding-left: 1rem; border-left: 3px solid var(--rule); }
+.paper-turn p { white-space: pre-line; }
 .item-list { list-style: none; margin: 0; padding: .55rem; }
 .item-list li + li { margin-top: .35rem; }
 .item { display: flex; align-items: flex-start; gap: .65rem; padding: .72rem; border: 1px solid transparent; border-radius: .45rem; cursor: pointer; }

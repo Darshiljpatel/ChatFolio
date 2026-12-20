@@ -1,5 +1,6 @@
 import { afterEach, expect, it } from 'vitest'
 import { chatgpt } from './chatgpt'
+import { blockText } from '../blocks'
 
 function read(markup: string) {
   document.body.innerHTML = markup
@@ -20,7 +21,7 @@ it('preserves repeated displayed turns and excludes hidden branches, toolbars an
       <form><textarea>Unsent question</textarea><button data-testid="stop-button">Stop</button></form>
       <div><button data-testid="stop-button">Stop</button></div>
     </main>`)
-  expect(turns.map(({ role, blocks }) => [role, blocks[0]?.text])).toEqual([
+  expect(turns.map(({ role, blocks }) => [role, blocks.map(blockText).join(' ')])).toEqual([
     ['user', 'What is a key?'], ['assistant', 'A key identifies a row.'], ['assistant', 'A key identifies a row.'],
   ])
   expect(warnings.map(({ code }) => code)).toEqual(['partial', 'streaming'])
@@ -33,7 +34,7 @@ it('reads the reported thread variant and preserves an unknown turn with explici
     <div data-turn-key="two"><div data-conversation-role="assistant"><div data-markdown-text-style="assistant-message">A query language.</div></div></div>
     <div data-turn-key="three"><div data-message-content>Informational notice.</div></div>
   </div></main>`)
-  expect(turns.map(({ role, blocks }) => [role, blocks[0]?.text])).toEqual([
+  expect(turns.map(({ role, blocks }) => [role, blocks.map(blockText).join(' ')])).toEqual([
     ['user', 'What is SQL?'], ['assistant', 'A query language.'], ['unknown', 'Informational notice.'],
   ])
   expect(warnings.map(({ code }) => code)).toContain('unknown-role')

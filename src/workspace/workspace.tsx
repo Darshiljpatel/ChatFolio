@@ -5,6 +5,7 @@ import { isSourceReply, sourceErrors } from '../source-contract'
 import type { SourceReply, SourceRequest } from '../source-contract'
 import { WorkspaceView } from './workspace-view'
 import type { PreviewTurn, ScanState } from './workspace-view'
+import { blockText } from '../blocks'
 
 function connectionState(reply: WorkspaceReply | undefined): ScanState {
   if (!reply) return { kind: 'loading', label: 'Connecting', detail: 'Connecting to the source tab…' }
@@ -92,7 +93,7 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
 
   const roles = { user: 'Question', assistant: 'Answer', unknown: 'Unknown' } as const
   const turns: PreviewTurn[] = capture?.messages.map((message) => ({
-    id: message.id, role: roles[message.role], title: message.blocks[0]?.text.replace(/\s+/g, ' ').slice(0, 95) || 'Message', blocks: message.blocks,
+    id: message.id, role: roles[message.role], title: message.blocks.map(blockText).join(' ').replace(/\s+/g, ' ').slice(0, 95) || 'Message', blocks: message.blocks,
   })) ?? []
   const first = turns[0]
   const last = turns[turns.length - 1]

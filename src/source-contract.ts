@@ -1,8 +1,9 @@
 import { isSessionId } from './session'
+import { safeLink } from './blocks'
+import type { Block, Inline } from './blocks'
 
 export type Provider = 'chatgpt' | 'gemini' | 'claude' | 'perplexity' | 'copilot' | 'deepseek' | 'grok' | 'selection'
 export type Role = 'user' | 'assistant' | 'unknown'
-export type Block = { kind: 'paragraph'; text: string }
 export type Message = { id: string; role: Role; order: number; blocks: Block[] }
 export type Origin = 'generated' | 'uploaded' | 'unknown'
 export type AttachmentAction = 'direct' | 'native' | 'unavailable'
@@ -64,15 +65,35 @@ export function isSourceRequest(value: unknown): value is SourceRequest {
     isSessionId(value.captureId) && isSessionId(value.attachmentId)
 }
 
-function isBlock(value: unknown): value is Block {
-  return isRecord(value) && value.kind === 'paragraph' && text(value.text, 500_000)
+function isInline(value: unknown, depth = 0): value is Inline {
+  if (!isRecord(value) || depth > 12) return false
+  if (value.kind === 'text' || value.kind === 'inline-code') return text(value.text, 500_000)
+  if (value.kind !== 'strong' && value.kind !== 'emphasis' && value.kind !== 'link') return false
+  return (value.kind !== 'link' || (text(value.href, 4096) && safeLink(value.href) === value.href)) &&
+    list(value.children, 2000, (child): child is Inline => isInline(child, depth + 1))
+}
+
+function isBlock(value: unknown, depth = 0): value is Block {
+  if (!isRecord(value) || depth > 12) return false
+  const blocks = (children: unknown): children is Block[] => list(children, 1000, (child): child is Block => isBlock(child, depth + 1))
+  const cells = (row: unknown): row is string[] => list(row, 100, (cell): cell is string => text(cell, 10_000))
+  switch (value.kind) {
+    case 'paragraph': case 'heading': return text(value.text, 500_000) &&
+      (value.level === undefined || (typeof value.level === 'number' && Number.isInteger(value.level) && value.level >= 1 && value.level <= 6)) &&
+      (value.inline === undefined || list(value.inline, 2000, (item): item is Inline => isInline(item)))
+    case 'code': case 'equation': return text(value.text, 500_000) && (value.language === undefined || text(value.language, 40))
+    case 'quote': return blocks(value.children)
+    case 'list': return typeof value.ordered === 'boolean' && list(value.items, 1000, blocks)
+    case 'table': return text(value.caption, 500) && cells(value.columns) && list(value.rows, 1000, cells)
+    default: return false
+  }
 }
 
 function isMessage(value: unknown): value is Message {
   return isRecord(value) && isSessionId(value.id) &&
     (value.role === 'user' || value.role === 'assistant' || value.role === 'unknown') &&
     typeof value.order === 'number' && Number.isSafeInteger(value.order) && value.order >= 0 &&
-    list(value.blocks, 1000, isBlock)
+    list(value.blocks, 1000, (item): item is Block => isBlock(item))
 }
 
 function isAttachment(value: unknown): value is Attachment {
