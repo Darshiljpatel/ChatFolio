@@ -34,7 +34,7 @@ async function runTransaction<T>(
   }
 }
 
-export async function saveSession(id: string, source: SourceConnection): Promise<void> {
+export async function saveSession(id: string, source: SourceConnection, workspaceTabId?: number): Promise<void> {
   const now = Date.now()
   await runTransaction('readwrite', (store) => {
     const expired = store.index('expiresAt').openKeyCursor(IDBKeyRange.upperBound(now))
@@ -45,7 +45,7 @@ export async function saveSession(id: string, source: SourceConnection): Promise
         cursor.continue()
       }
     }
-    return store.put({ id, expiresAt: now + sessionLifetime, source } satisfies SessionRecord)
+    return store.put({ id, expiresAt: now + sessionLifetime, source, workspaceTabId } satisfies SessionRecord)
   })
 }
 
@@ -65,6 +65,16 @@ export async function readSession(id: string, workspaceTabId: number, claim = fa
     return request
   })
   return source
+}
+
+export async function forgetSession(id: string, workspaceTabId: number): Promise<void> {
+  await runTransaction('readwrite', (store) => {
+    const request: IDBRequest<SessionRecord | undefined> = store.get(id)
+    request.onsuccess = () => {
+      if (request.result?.workspaceTabId === workspaceTabId) store.delete(id)
+    }
+    return request
+  })
 }
 
 export async function sessionDownload(id: string, workspaceTabId: number, key: string,

@@ -7,6 +7,7 @@ import type { PrintJob } from './print'
 import type { AttachmentAction } from '../source-contract'
 import { BatchDownloads } from './batch-downloads'
 import type { FileHandler } from './file-actions'
+import { ExportButtons } from './export-buttons'
 
 const tabs = [
   { id: 'conversation', label: 'Conversation' },
@@ -47,12 +48,13 @@ type WorkspaceViewProps = {
   rescan?: () => void
   activity?: ReactNode
   actOnFile?: FileHandler
+  addToStudy?: (draft: PrintJob) => void
 }
 
 type Draft = { excluded: Set<string>; hidden: Set<string>; title?: string }
 const cleanDraft: Draft = { excluded: new Set(), hidden: new Set(), title: undefined }
 
-export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversation', toolbarExtra, rescan, activity, actOnFile }: WorkspaceViewProps) {
+export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversation', toolbarExtra, rescan, activity, actOnFile, addToStudy }: WorkspaceViewProps) {
   const id = useId()
   const [tab, setTab] = useState<TabId>('conversation')
   const [history, setHistory] = useState<Draft[]>([cleanDraft])
@@ -68,6 +70,8 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
   const visibleBlocks = (turn: PreviewTurn) => ({ ...turn, blocks: turn.blocks.filter((_, index) => !hidden.has(`${turn.id}:${index}`)) })
   const printable = selectedTurns.map(visibleBlocks).filter((turn) => turn.blocks.length > 0)
   const paper = { turns: printable, title: draft.title?.trim() || title, settings, date: new Date().toLocaleDateString() }
+  const intro = selectedTurns.find((turn) => turn.role === 'Answer' && turn.blocks.length > 1 &&
+    turn.blocks[0]?.kind === 'paragraph' && !hidden.has(`${turn.id}:0`))
   const visibleFiles = files.filter((file) => filter === 'all' || file.origin === filter ||
     (filter === 'available' && file.origin !== 'Unknown' && (file.action === 'direct' || file.action === 'native')))
   const selectedFile = visibleFiles.find((file) => file.id === fileId) ?? visibleFiles[0]
@@ -214,6 +218,11 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
               onChange={(event) => edit({ title: event.currentTarget.value })} /></label>}
           </div>
           <PrintOptions settings={settings} setSettings={setSettings} />
+          {!!turns.length && <div className="draft-controls">
+            <button type="button" disabled={!intro} onClick={() => { if (intro) edit({ hidden: new Set([...hidden, `${intro.id}:0`]) }) }}>Trim introductory paragraph</button>
+            {addToStudy && <button type="button" disabled={!printable.length} onClick={() => addToStudy(paper)}>Add to collection</button>}
+            {printable.length > 0 && <ExportButtons job={paper} />}
+          </div>}
           <article className={`paper${settings.dark ? ' paper-dark' : ''}`} style={{ fontSize: `${settings.font}pt` }}>
             {printable.length > 0 ? <PaperContent {...paper} /> : <EmptyState title={turns.length ? 'Select a message to preview' : 'No preview yet'}
               detail={turns.length ? 'Selected messages will appear in conversation order.' : 'The paper preview will display selected conversation messages.'} />}

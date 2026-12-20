@@ -11,7 +11,8 @@ export type PrintSettings = {
 
 export const defaultPrintSettings: PrintSettings = { size: 'A4', margin: 'Standard', font: 12, dark: false, roles: true, date: false, title: true }
 
-export type PrintJob = { turns: PreviewTurn[]; title: string; settings: PrintSettings; date: string }
+export type PrintJob = { turns: PreviewTurn[]; title: string; settings: PrintSettings; date: string;
+  sections?: { id: string; title: string; turns: PreviewTurn[] }[] }
 
 export function filenameStem(title: string): string {
   const clean = title.replace(/[<>:"/\\|?*]/g, '-').split('').filter((character) => character.charCodeAt(0) >= 32).join('')
@@ -42,16 +43,24 @@ export function PrintOptions({ settings, setSettings }: { settings: PrintSetting
   </details>
 }
 
-export function PaperContent({ turns, title, settings, date }: PrintJob) {
+export function PaperContent({ turns, title, settings, date, sections }: PrintJob) {
+  const content = (items: PreviewTurn[]) => items.map((turn) => (
+    <section className="paper-turn" key={turn.id}>
+      {settings.roles && <h4>{turn.role}</h4>}
+      {turn.blocks.map((block, index) => <PreviewBlock block={block} key={index} />)}
+    </section>
+  ))
   return <>
     {settings.title && <h3>{title}</h3>}
     {settings.date && <p className="paper-date">{date}</p>}
-    {turns.map((turn) => (
-      <section className="paper-turn" key={turn.id}>
-        {settings.roles && <h4>{turn.role}</h4>}
-        {turn.blocks.map((block, index) => <PreviewBlock block={block} key={index} />)}
-      </section>
-    ))}
+    {sections ? <>
+      <nav aria-label="Contents"><h4>Contents</h4><ol>{sections.map((section) => (
+        <li key={section.id}><a href={`#study-${section.id}`}>{section.title}</a></li>
+      ))}</ol></nav>
+      {sections.map((section) => <section className="study-section" key={section.id}>
+        <h4 id={`study-${section.id}`}>{section.title}</h4>{content(section.turns)}
+      </section>)}
+    </> : content(turns)}
   </>
 }
 

@@ -14,6 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "docx": "^9.18.0",
     "katex": "^0.19.1",
     "prismjs": "^1.30.0",
     "react": "^19.2.0",

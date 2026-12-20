@@ -1,6 +1,6 @@
-import { isWorkspaceRequest, workspacePath } from './session'
+import { isSessionId, isWorkspaceRequest, workspacePath } from './session'
 import type { SourceConnection, WorkspaceReply } from './session'
-import { readSession, saveSession } from './session-store'
+import { forgetSession, readSession, saveSession } from './session-store'
 import { isRecord, isSourceReply, isSourceRequest } from './source-contract'
 import type { SourceReply, SourceRequest } from './source-contract'
 import { directDownloadUrl } from './direct-download'
@@ -34,16 +34,32 @@ function workspaceUrl(sessionId: string): string {
 }
 
 async function openWorkspace(tab: chrome.tabs.Tab): Promise<void> {
-  const sessionId = crypto.randomUUID()
+  const base = chrome.runtime.getURL(workspacePath)
+  const contexts = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.TAB] })
+  const existing = contexts.find((context) => context.frameId === 0 && context.tabId >= 0 && context.documentUrl?.startsWith(`${base}#`) &&
+    isSessionId(context.documentUrl.slice(base.length + 1)))
+  if (existing && existing.tabId === tab.id) return
   const source = await probeTab(tab)
+  if (existing) {
+    const sessionId = crypto.randomUUID()
+    await saveSession(sessionId, source, existing.tabId)
+    const accepted: unknown = await chrome.runtime.sendMessage({ type: 'workspace:switch-source', sessionId, workspaceTabId: existing.tabId }).catch(() => false)
+    if (isRecord(accepted) && isSessionId(accepted.previousId)) {
+      await forgetSession(accepted.previousId, existing.tabId)
+      await chrome.tabs.update(existing.tabId, { active: true })
+      await chrome.windows.update(existing.windowId, { focused: true })
+      return
+    }
+  }
+  const sessionId = crypto.randomUUID()
   await saveSession(sessionId, source).catch(() => {
     console.error('AI2PDF could not save its workspace session.')
   })
   await chrome.tabs.create({ url: workspaceUrl(sessionId) })
 }
 
-async function connectWorkspace(sessionId: string, workspaceTabId: number): Promise<WorkspaceReply> {
-  const source = await readSession(sessionId, workspaceTabId, true)
+async function connectWorkspace(sessionId: string, workspaceTabId: number, claim: boolean): Promise<WorkspaceReply> {
+  const source = await readSession(sessionId, workspaceTabId, claim)
   if (!source) return { status: 'expired-session' }
   if (source.status !== 'ready') return { status: source.status }
 
@@ -98,17 +114,18 @@ async function sendToSource(request: SourceRequest, workspaceTabId: number): Pro
   return { type: 'error', code: 'failed' }
 }
 
+let opening = Promise.resolve()
 chrome.action.onClicked.addListener((tab) => {
-  void openWorkspace(tab).catch(() => console.error('AI2PDF could not open its workspace tab.'))
+  opening = opening.then(() => openWorkspace(tab)).catch(() => console.error('AI2PDF could not open its workspace tab.'))
 })
 
 chrome.runtime.onMessage.addListener((message: unknown, sender, reply: (value: WorkspaceReply | SourceReply) => void) => {
   const connect = isWorkspaceRequest(message)
   if ((!connect && !isSourceRequest(message)) || sender.id !== chrome.runtime.id || sender.frameId !== 0 ||
-    sender.tab?.id === undefined || sender.url !== workspaceUrl(message.sessionId)) return false
+    sender.tab?.id === undefined || sender.url?.split('#')[0] !== chrome.runtime.getURL(workspacePath)) return false
 
   if (connect) {
-    void connectWorkspace(message.sessionId, sender.tab.id).then(reply, () => reply({ status: 'connection-failed' }))
+    void connectWorkspace(message.sessionId, sender.tab.id, sender.url === workspaceUrl(message.sessionId)).then(reply, () => reply({ status: 'connection-failed' }))
   } else {
     void sendToSource(message, sender.tab.id).then(reply, () => reply({ type: 'error', code: 'failed' }))
   }

@@ -8,6 +8,7 @@ import type { PreviewFile, PreviewTurn, ScanState } from './workspace-view'
 import { blockText } from '../blocks'
 import { allowDownloads, fileReplyLabel, fileRequest } from './file-actions'
 import type { FileHandler } from './file-actions'
+import type { PrintJob } from './print'
 
 function connectionState(reply: WorkspaceReply | undefined): ScanState {
   if (!reply) return { kind: 'loading', label: 'Connecting', detail: 'Connecting to the source tab…' }
@@ -25,7 +26,7 @@ function connectionState(reply: WorkspaceReply | undefined): ScanState {
   }
 }
 
-export function Workspace({ sessionId, sampleHref }: { sessionId: string; sampleHref?: string }) {
+export function Workspace({ sessionId, sampleHref, addToStudy }: { sessionId: string; sampleHref?: string; addToStudy?: (draft: PrintJob) => void }) {
   const valid = isSessionId(sessionId)
   const [result, setResult] = useState<{ sessionId: string; reply: WorkspaceReply }>()
   const [requestNumber, setRequestNumber] = useState(0)
@@ -136,6 +137,7 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
 
   return (
     <WorkspaceView key={capture?.id ?? sessionId} scan={scan} turns={turns} files={files} actOnFile={capture ? actOnFile : undefined}
+      addToStudy={addToStudy}
       rescan={connected && !offerSelection ? () => setRequestNumber((number) => number + 1) : undefined}
       toolbarExtra={(connected || sampleHref) && <>
         {sampleHref && <a href={sampleHref}>Open sample workspace</a>}

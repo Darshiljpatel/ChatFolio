@@ -4,7 +4,7 @@ AI2PDF is a Chrome extension for exporting AI conversations and retrieving exist
 
 ## Windows setup
 
-Install Node.js 20.19+ on the 20.x line or Node.js 22.12+, and Chrome 106 or later. From PowerShell in the ChatFolio directory, run the following commands.
+Install Node.js 20.19+ on the 20.x line or Node.js 22.12+, and Chrome 116 or later. From PowerShell in the ChatFolio directory, run the following commands.
 
 ```powershell
 npm.cmd ci

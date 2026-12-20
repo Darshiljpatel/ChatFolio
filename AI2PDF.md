@@ -45,7 +45,7 @@ Keep A, B and C independent in the UI and in verification. Label previews as pre
 - [x] 12 · Manage multiple downloads.
 - [x] 13 · Add Gemini and Claude one at a time.
 - [x] 14 · Add Perplexity, Microsoft Copilot, DeepSeek and Grok plus selected-text fallback.
-- [ ] 15 · Optionally combine study notes and export Markdown and DOCX.
+- [x] 15 · Combine study notes and export Markdown and DOCX.
 - [ ] 16 · Run production-bundle QA and document results in `QA.md`.
 - [ ] 17 · Verify a clean release ZIP and write installation and privacy documentation.
 
@@ -164,3 +164,9 @@ See [README.md](README.md) for Windows installation, a manual toolbar check and 
 
 - Added Perplexity, Copilot, DeepSeek and Grok one at a time, rerunning ChatGPT and adapter fixtures after each. These adapters are experimental. Copilot currently covers only accessible light DOM. Signed-in rendered markup and transfer availability remain unverified. [Perplexity](https://www.perplexity.ai/) · [Microsoft Copilot](https://copilot.com/) · [Published provider selectors](https://github.com/aprameyak/ai-context-bridge)
 - Lint, type checking, 40 tests and the production build passed. The provider fixtures distinguish cited content from file cards, check generated and uploaded handoff independently, and leave missing downloads unavailable. Isolated Chrome verified that the explicit fallback used only selected text, preserved whitespace and excluded unselected page content. Lookalike hosts cannot activate known adapters.
+
+## Step 15 verification
+
+- Added an in-memory study collection with explicit add, editable section titles, reordering, removal, contents and combined print. A new toolbar invocation reuses the existing workspace and replaces the source connection while retaining explicitly added sections. The Chrome minimum is now 116 for extension context discovery. [Chrome `runtime.getContexts`](https://developer.chrome.com/docs/extensions/reference/api/runtime#method-getContexts)
+- Added Markdown and native DOCX exports plus an undoable introductory-paragraph trim. Markdown uses TeX fences; DOCX uses readable TeX text. Both formats show image placeholders. Document generation is local.
+- Lint, type checking, 41 tests and the production build passed. A Chrome integration check initially exposed stale sender URLs after switching a workspace source; the fix uses the pre-bound tab for an existing session and invalidates the previous route. The rerun preserved two captures in one workspace and exported both formats. Markdown fences, overlapping message IDs and native DOCX structure were checked. Microsoft Word opened the synthetic DOCX read-only and reported both native tables.
