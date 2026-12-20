@@ -6,7 +6,7 @@ export type Provider = 'chatgpt' | 'gemini' | 'claude' | 'perplexity' | 'copilot
 export type Role = 'user' | 'assistant' | 'unknown'
 export type Message = { id: string; role: Role; order: number; blocks: Block[] }
 export type Origin = 'generated' | 'uploaded' | 'unknown'
-export type AttachmentAction = 'direct' | 'native' | 'unavailable'
+export type AttachmentAction = 'direct' | 'native' | 'preview' | 'unavailable'
 export type Attachment = {
   id: string
   filename: string
@@ -44,7 +44,7 @@ export type SourceRequest =
 export type DownloadStatus = 'pending' | 'started' | 'completed' | 'cancelled' | 'failed' | 'unexpected-type' | 'unknown'
 export type SourceReply =
   | { type: 'capture'; capture: Capture }
-  | { type: 'file-action'; status: 'located' | 'handoff' }
+  | { type: 'file-action'; status: 'located' | 'handoff' | 'preview-handoff' }
   | { type: 'download-status'; status: DownloadStatus }
   | { type: 'error'; code: SourceError }
 export type ContentReply = SourceReply | { type: 'direct-download'; url: string }
@@ -104,7 +104,7 @@ function isMessage(value: unknown): value is Message {
 function isAttachment(value: unknown): value is Attachment {
   return isRecord(value) && isSessionId(value.id) && isSessionId(value.messageId) && text(value.filename, 255) &&
     (value.origin === 'generated' || value.origin === 'uploaded' || value.origin === 'unknown') &&
-    (value.action === 'direct' || value.action === 'native' || value.action === 'unavailable') &&
+    (value.action === 'direct' || value.action === 'native' || value.action === 'preview' || value.action === 'unavailable') &&
     list(value.evidence, 20, (item): item is string => text(item, 300)) &&
     (value.size === undefined || text(value.size, 100))
 }
@@ -133,7 +133,7 @@ function isCapture(value: unknown): value is Capture {
 export function isSourceReply(value: unknown): value is SourceReply {
   if (!isRecord(value)) return false
   if (value.type === 'capture') return isCapture(value.capture)
-  if (value.type === 'file-action') return value.status === 'located' || value.status === 'handoff'
+  if (value.type === 'file-action') return value.status === 'located' || value.status === 'handoff' || value.status === 'preview-handoff'
   if (value.type === 'download-status') return typeof value.status === 'string' &&
     ['pending', 'started', 'completed', 'cancelled', 'failed', 'unexpected-type', 'unknown'].includes(value.status)
   return value.type === 'error' && typeof value.code === 'string' && Object.hasOwn(sourceErrors, value.code)

@@ -69,7 +69,9 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
   const [fileStatuses, setFileStatuses] = useState<Record<string, string>>({})
   const busyFiles = useRef(new Set<string>())
   const [activeFiles, setActiveFiles] = useState(new Set<string>())
-  const canDownload = !!actOnFile && selectedFile?.origin === 'Assistant-generated' && selectedFile.action !== 'unavailable' && !!selectedFile.action
+  const fileAction = selectedFile && selectedFile.origin !== 'Unknown' && selectedFile.action && selectedFile.action !== 'unavailable' ? selectedFile.action : undefined
+  const canDownload = !!actOnFile && !!fileAction
+  const fileActionLabel = fileAction ? { direct: 'Download original', native: 'Use site download', preview: 'Open preview' }[fileAction] : 'Download original'
 
   function runFile(kind: 'locate' | 'download') {
     if (!actOnFile || !selectedFile || busyFiles.current.has(selectedFile.id)) return
@@ -123,7 +125,7 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
         <div className="primary-action">
           <button className="primary-button" type="button" disabled={tab === 'files' ? !canDownload || (selectedFile && activeFiles.has(selectedFile.id)) : !printable.length || !!job}
             onClick={() => tab === 'files' ? runFile('download') : setJob(paper)} aria-describedby={`${id}-action-reason`}>
-            {tab === 'conversation' ? 'Print / Save as PDF' : selectedFile?.action === 'native' && canDownload ? 'Use site download' : 'Download original'}
+            {tab === 'conversation' ? 'Print / Save as PDF' : fileActionLabel}
           </button>
           <p id={`${id}-action-reason`}>{tab === 'files' ? selectedFile?.detail ?? 'Select a PDF to see available actions.' : printable.length ?
             `Choose Save as PDF in Chrome. Suggested name ${filenameStem(paper.title)}.pdf` : 'Select a message with visible content to print.'}</p>

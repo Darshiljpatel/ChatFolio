@@ -41,7 +41,7 @@ Keep A, B and C independent in the UI and in verification. Label previews as pre
 - [x] 08 · Preserve equations, code and opt-in images.
 - [x] 09 · Discover existing PDFs and classify attachment origin.
 - [x] 10 · Download assistant-generated originals where available.
-- [ ] 11 · Retrieve uploaded originals where available and verify A, B and C independently.
+- [x] 11 · Retrieve uploaded originals where available and verify A, B and C independently.
 - [ ] 12 · Manage multiple downloads.
 - [ ] 13 · Add Gemini and Claude one at a time.
 - [ ] 14 · Add Perplexity, Microsoft Copilot, DeepSeek and Grok plus selected-text fallback.
@@ -55,7 +55,7 @@ Evidence states are **untested**, **fixture tested**, **live verified**, **limit
 
 | Platform | A · Transcript | B · Generated PDF | C · Uploaded PDF |
 | --- | --- | --- | --- |
-| ChatGPT | Fixture tested | Fixture tested | Untested |
+| ChatGPT | Fixture tested | Fixture tested | Fixture tested |
 | Gemini | Untested | Untested | Untested |
 | Claude | Untested | Untested | Untested |
 | Perplexity | Untested | Untested | Untested |
@@ -144,3 +144,8 @@ See [README.md](README.md) for Windows installation, a manual toolbar check and 
 
 - Added locate, trusted site-control handoff and an optional Chrome direct download action for exact allowlisted HTTPS download anchors. The source document revalidates the control; the worker re-resolves a direct link immediately before starting. The session records only the Chrome download ID and an internal per-file reservation to prevent duplicate starts. The permission is requested only for direct user actions. [Chrome downloads API](https://developer.chrome.com/docs/extensions/reference/api/downloads)
 - Lint, type checking, 30 tests and the production build passed. Unit fixtures covered permission denial, duplicates, expired or removed routes, interrupted downloads and unexpected MIME. In isolated Chrome, the native handoff waited for a site click and the saved PDF bytes matched the fixture. Live ChatGPT downloads and actual CDN transfers are unverified.
+
+## Step 11 verification
+
+- Uploaded cards use the shared original resolver when the site exposes a download. Preview-only cards guide the user to the preview control. Filename-only cards explain where to look for the original. The three ChatGPT workflows independently reached fixture-tested status.
+- Lint, type checking, 31 tests and the production build passed. In isolated Chrome, a two-page fixture uploaded card and a generated card shared a filename. The upload action focused the correct turn and the saved bytes matched the original. Preview-only and filename-only behavior was checked in Chrome; disabled and removed upload routes were tested in DOM fixtures. Signed-in behavior remains unverified.

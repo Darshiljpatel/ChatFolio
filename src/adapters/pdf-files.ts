@@ -35,6 +35,12 @@ export function isDownloadControl(element: HTMLElement): boolean {
   return element.hasAttribute('download') || /^download\b/i.test(element.getAttribute('aria-label') ?? element.getAttribute('title') ?? element.textContent?.trim() ?? '')
 }
 
+export function isPreviewControl(element: HTMLElement): boolean {
+  if (element.matches('[disabled], [aria-disabled="true"]')) return false
+  const label = element.getAttribute('aria-label') ?? element.getAttribute('title') ?? element.textContent?.trim() ?? ''
+  return /^(?:open\s+)?preview\b/i.test(label) || element.matches('[data-testid*="file-preview"]')
+}
+
 export function findPdfAttachments(root: Element, turns: DisplayedTurn[], turnSelector: string, cardSelector: string): AttachmentCandidate[] {
   const results: AttachmentCandidate[] = []
   const seen = new Set<Element>()
@@ -49,12 +55,13 @@ export function findPdfAttachments(root: Element, turns: DisplayedTurn[], turnSe
       const descendants = [...card.querySelectorAll<HTMLElement>(controls)].filter(fileVisible)
       const surface = card.matches(controls) ? [card, ...descendants] : descendants
       const download = surface.find(isDownloadControl)
+      const preview = turn.role === 'user' ? surface.find(isPreviewControl) : undefined
       const mime = card.getAttribute('data-mime-type') ?? card.getAttribute('type') ?? download?.getAttribute('type')
       const explicitName = card.getAttribute('data-file-name') ?? card.getAttribute('data-filename') ?? card.getAttribute('data-attachment-name')
       const namedPdf = filename(card) ?? surface.map(filename).find(Boolean)
       const name = namedPdf ?? (mime === 'application/pdf' ? explicitName?.trim().slice(0, 240) || 'PDF attachment' : undefined)
       if (!name) continue
-      const identity = download ?? card
+      const identity = download ?? preview ?? card
       if (seen.has(identity)) continue
       seen.add(identity)
       const explicitCard = card.matches(cardSelector)
@@ -65,10 +72,11 @@ export function findPdfAttachments(root: Element, turns: DisplayedTurn[], turnSe
       if (namedPdf) evidence.push('PDF filename')
       if (mime === 'application/pdf') evidence.push('PDF MIME hint')
       if (download) evidence.push('Explicit download control')
-      const direct = origin === 'generated' && download instanceof HTMLAnchorElement && download.hasAttribute('download') &&
+      else if (preview) evidence.push('Explicit preview control')
+      const direct = origin !== 'unknown' && download instanceof HTMLAnchorElement && download.hasAttribute('download') &&
         directDownloadUrl(new URL(root.ownerDocument.URL).hostname, download.href)
       results.push({ element: identity, turn: turn.element, filename: name, size, origin,
-        action: direct ? 'direct' : download ? 'native' : 'unavailable', evidence })
+        action: direct ? 'direct' : download ? 'native' : preview ? 'preview' : 'unavailable', evidence })
     }
   }
   return results

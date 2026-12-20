@@ -103,8 +103,11 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
   const files: PreviewFile[] = capture?.attachments.map((attachment) => ({
     id: attachment.id, filename: attachment.filename, origin: origins[attachment.origin], evidence: attachment.evidence,
     size: attachment.size, snippet: turns.find(({ id }) => id === attachment.messageId)?.title, action: attachment.action,
-    detail: attachment.origin !== 'generated' ? 'Original retrieval is unavailable for this file.' :
-      { direct: 'Chrome can download this file from the link offered by the site.', native: 'The source page shows a download control.', unavailable: 'The source page shows no available download.' }[attachment.action],
+    detail: attachment.origin === 'unknown' ? 'Original retrieval is unavailable without a known file origin.' : {
+      direct: 'Chrome can download this file from the link offered by the site.', native: 'The source page shows a download control.',
+      preview: 'The source page offers a preview only.',
+      unavailable: 'The site shows this filename but offers no download. Check your original file or Downloads folder.',
+    }[attachment.action],
   })) ?? []
 
   async function actOnFile(file: PreviewFile, kind: 'locate' | 'download', report: (status: string) => void) {

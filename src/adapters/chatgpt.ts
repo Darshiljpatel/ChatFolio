@@ -14,7 +14,7 @@ const selectors = {
 }
 
 function roleOf(element: Element): Role {
-  const role = element.getAttribute('data-message-author-role') ?? element.getAttribute('data-conversation-role') ??
+  const role = element.getAttribute('data-message-author-role') ?? element.getAttribute('data-conversation-role') ?? element.getAttribute('data-turn') ??
     (element.hasAttribute('data-user-message-bubble') ? 'user' :
       (element.getAttribute('data-chatgpt-search-unit-key') ?? element.getAttribute('data-content-search-unit-key'))?.split(':').at(-1))
   return role === 'user' || role === 'assistant' ? role : 'unknown'
@@ -33,7 +33,7 @@ function readTurns(root: Element, includeImages?: boolean): { turns: DisplayedTu
     if (!isDisplayed(wrapper)) return []
     if (wrapper.matches(selectors.author)) return [wrapper]
     const authors = outerMatches(wrapper, selectors.author)
-    return authors.length ? authors : wrapper.querySelector(selectors.content) ? [wrapper] : []
+    return authors.length ? authors : wrapper.querySelector(`${selectors.content}, ${chatgptFileCards}`) ? [wrapper] : []
   }) : outerMatches(root, selectors.author)
 
   const turns: DisplayedTurn[] = []

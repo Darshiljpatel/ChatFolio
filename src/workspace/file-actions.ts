@@ -19,8 +19,10 @@ export async function fileRequest(request: SourceRequest): Promise<SourceReply> 
 
 export function fileReplyLabel(reply: SourceReply): string {
   if (reply.type === 'error') return sourceErrors[reply.code]
-  if (reply.type === 'file-action') return reply.status === 'located' ? 'File located in the source tab.' :
-    'Source tab opened. Click its highlighted download control to save the original.'
+  if (reply.type === 'file-action') return {
+    located: 'File located in the source tab.', handoff: 'Source tab opened. Click its highlighted download control to save the original.',
+    'preview-handoff': 'Source tab opened. Click its highlighted preview control to view the file.',
+  }[reply.status]
   if (reply.type === 'download-status') return downloadLabels[reply.status]
   return 'No file action was returned.'
 }

@@ -58,3 +58,27 @@ it('classifies visible PDF file cards by turn and excludes citations and ordinar
   expect(files[1]?.size).toBe('2 KB')
   expect(files[2]?.evidence).toContain('PDF MIME hint')
 })
+
+it('distinguishes original, preview-only and filename-only uploads from a same-name generated file', () => {
+  const { turns } = read(`<main>
+    <article data-testid="conversation-turn-1" data-turn="user">
+      <div data-testid="file-card" data-file-name="notes.pdf"><button aria-label="Download notes.pdf">Download</button></div>
+      <div data-testid="file-card" data-file-name="preview.pdf"><button aria-label="Open preview">Preview</button></div>
+      <div data-testid="file-card" data-file-name="missing.pdf"></div>
+    </article>
+    <article data-testid="conversation-turn-2" data-turn="assistant"><div data-testid="file-card" data-file-name="notes.pdf"><button>Download</button></div></article>
+  </main>`)
+  const root = document.querySelector('main')!
+  const files = chatgpt.listAttachments(root, turns)
+  expect(files.map(({ filename, origin, action }) => [filename, origin, action])).toEqual([
+    ['notes.pdf', 'uploaded', 'native'], ['preview.pdf', 'uploaded', 'preview'], ['missing.pdf', 'uploaded', 'unavailable'],
+    ['notes.pdf', 'generated', 'native'],
+  ])
+  expect(files[0]?.element).not.toBe(files[3]?.element)
+  const original = files[0]!
+  expect(chatgpt.relocateAttachment(root, original)).toBe(original.element)
+  original.element.setAttribute('aria-disabled', 'true')
+  expect(chatgpt.relocateAttachment(root, original)).toBeNull()
+  original.element.remove()
+  expect(chatgpt.relocateAttachment(root, original)).toBeNull()
+})

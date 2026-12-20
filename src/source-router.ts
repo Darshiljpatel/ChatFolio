@@ -2,7 +2,7 @@ import { matchAdapter } from './adapters/site-adapter'
 import type { AttachmentCandidate, SiteAdapter } from './adapters/site-adapter'
 import type { Attachment, ContentReply, SourceRequest } from './source-contract'
 import { directDownloadUrl } from './direct-download'
-import { isDownloadControl } from './adapters/pdf-files'
+import { isDownloadControl, isPreviewControl } from './adapters/pdf-files'
 
 type Route = {
   captureId: string
@@ -42,18 +42,21 @@ export function createSourceRouter(document: Document, adapters: readonly SiteAd
       const control = candidate && adapter.relocateAttachment(previous.root, candidate)
       if (!control || !candidate) return { type: 'error', code: 'missing-file' }
       if (request.type === 'source:download') {
-        if (candidate.origin !== 'generated' || !isDownloadControl(control)) return { type: 'error', code: 'unavailable' }
+        if (candidate.origin === 'unknown') return { type: 'error', code: 'unavailable' }
+        if (candidate.action === 'preview' ? candidate.origin !== 'uploaded' || !isPreviewControl(control) : !isDownloadControl(control)) {
+          return { type: 'error', code: 'unavailable' }
+        }
         if (candidate.action === 'direct' && control.tagName === 'A' && control.hasAttribute('download')) {
           const currentUrl = directDownloadUrl(url.hostname, (control as HTMLAnchorElement).href)
           if (!currentUrl) return { type: 'error', code: 'missing-file' }
           return { type: 'direct-download', url: currentUrl }
         }
-        if (candidate.action !== 'native') return { type: 'error', code: 'unavailable' }
+        if (candidate.action !== 'native' && candidate.action !== 'preview') return { type: 'error', code: 'unavailable' }
       }
       control.scrollIntoView({ block: 'center' })
       control.focus({ preventScroll: true })
       control.animate?.([{ outline: '3px solid #2269b2', outlineOffset: '3px' }, { outline: '3px solid transparent', outlineOffset: '3px' }], { duration: 3500 })
-      return { type: 'file-action', status: request.type === 'source:locate' ? 'located' : 'handoff' }
+      return { type: 'file-action', status: request.type === 'source:locate' ? 'located' : candidate.action === 'preview' ? 'preview-handoff' : 'handoff' }
     }
 
     if (previous) clearRoute(request.sessionId, previous)
