@@ -4,7 +4,7 @@ import { ignoredContent } from './dom'
 import { captureImage } from './image-block'
 import type { ImageBudget } from './image-block'
 
-const skip = `${ignoredContent}, iframe, object, embed, svg, audio, video`
+const skip = `${ignoredContent}, iframe, object, embed, svg, audio, video, file-attachment, [data-file-name], [data-filename], [data-testid*="file-card"], [data-testid="file-thumbnail"], [data-test-id="file-card"]`
 
 function tex(element: Element): string | undefined {
   const annotation = element.querySelector('annotation[encoding="application/x-tex"]')

@@ -43,7 +43,7 @@ Keep A, B and C independent in the UI and in verification. Label previews as pre
 - [x] 10 · Download assistant-generated originals where available.
 - [x] 11 · Retrieve uploaded originals where available and verify A, B and C independently.
 - [x] 12 · Manage multiple downloads.
-- [ ] 13 · Add Gemini and Claude one at a time.
+- [x] 13 · Add Gemini and Claude one at a time.
 - [ ] 14 · Add Perplexity, Microsoft Copilot, DeepSeek and Grok plus selected-text fallback.
 - [ ] 15 · Optionally combine study notes and export Markdown and DOCX.
 - [ ] 16 · Run production-bundle QA and document results in `QA.md`.
@@ -56,8 +56,8 @@ Evidence states are **untested**, **fixture tested**, **live verified**, **limit
 | Platform | A · Transcript | B · Generated PDF | C · Uploaded PDF |
 | --- | --- | --- | --- |
 | ChatGPT | Fixture tested | Fixture tested | Fixture tested |
-| Gemini | Untested | Untested | Untested |
-| Claude | Untested | Untested | Untested |
+| Gemini | Fixture tested | Fixture tested, native handoff | Fixture tested, native handoff |
+| Claude | Fixture tested | Fixture tested, native handoff | Fixture tested, native handoff |
 | Perplexity | Untested | Untested | Untested |
 | Microsoft Copilot | Untested | Untested | Untested |
 | DeepSeek | Untested | Untested | Untested |
@@ -154,3 +154,8 @@ See [README.md](README.md) for Windows installation, a manual toolbar check and 
 
 - Added PDF filters, explicit multiple selection, a confirmation list and a sequential direct-download queue. Native actions remain a guided checklist. The queue stops before starting another file when stopped or when Chrome has not settled the current download. Chrome chooses filenames and resolves clashes with its uniquify mode. The extension supplies no filesystem path or forced extension.
 - Lint, type checking, 33 tests and the production build passed. Batch fixtures covered success, cancellation, expiry and native items together. Additional tests covered stopping and persistent duplicate protection across a simulated worker restart and workspace tabs. Live multi-file direct downloads remain unverified.
+
+## Step 13 verification
+
+- Added Gemini on `gemini.google.com`, reran its fixtures and ChatGPT regressions, then added Claude on `claude.ai`. Exact public hostnames were accessible; signed-in conversation markup was unavailable. Selectors are based on published observations. Unassociated artifact panels stay outside transcript and file capture. [Gemini DOM observations](https://github.com/stevemayne/chat-export-extension) · [Claude DOM observations](https://github.com/JoonJ14/ai-conversation-navigator/blob/main/DOM-REFERENCE.md)
+- Lint, type checking, 35 tests and the production build passed. Chrome produced searchable answers-only PDFs for both providers. Separate generated and uploaded fixture cards reached native handoff, and unsupported controls stayed unavailable. Real provider sessions and transfers remain unverified.

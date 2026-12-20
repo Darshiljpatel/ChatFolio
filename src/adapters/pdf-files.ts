@@ -27,7 +27,7 @@ function filename(element: Element): string | undefined {
     const name = pdfName(element.getAttribute(key))
     if (name) return name
   }
-  return pdfName(element.textContent)
+  return pdfName(element.textContent) ?? pdfName(element.querySelector('h3, [data-testid="file-name"], [data-test-id="file-name"]')?.textContent)
 }
 
 export function isDownloadControl(element: HTMLElement): boolean {
