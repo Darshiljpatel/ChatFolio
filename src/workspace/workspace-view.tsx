@@ -12,7 +12,8 @@ const tabs = [
 
 type TabId = (typeof tabs)[number]['id']
 export type PreviewTurn = { id: string; role: 'Question' | 'Answer' | 'Unknown'; title: string; blocks: Block[] }
-export type PreviewFile = { id: string; filename: string; origin: 'Assistant-generated' | 'User-uploaded'; detail: string }
+export type PreviewFile = { id: string; filename: string; origin: 'Assistant-generated' | 'User-uploaded' | 'Unknown'; detail: string;
+  snippet?: string; evidence?: string[]; size?: string }
 export type ScanState = {
   kind: 'empty' | 'loading' | 'ready' | 'partial' | 'unsupported' | 'permission-lost' | 'error'
   label: string
@@ -200,16 +201,21 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
         tabIndex={0} hidden={tab !== 'files'}>
         <aside className="selection" aria-labelledby={`${id}-files-title`}>
           <div className="region-heading"><h2 id={`${id}-files-title`}>Files</h2><span>{files.length} found</span></div>
-          {files.length > 0 ? <ul className="item-list">
-            {files.map((file) => (
+          {files.length > 0 ? (['Assistant-generated', 'User-uploaded', 'Unknown'] as const).map((origin) => {
+            const group = files.filter((file) => file.origin === origin)
+            if (!group.length) return null
+            return <section className="file-group" key={origin}>
+              <h3>{origin}</h3>
+              <ul className="item-list">{group.map((file) => (
               <li key={file.id}>
                 <label className="item">
                   <input type="radio" name={`${id}-files`} value={file.id} checked={selectedFile?.id === file.id} onChange={() => setFileId(file.id)} />
                   <span><span className="item-meta">{file.origin}</span><span className="item-name">{file.filename}</span></span>
                 </label>
               </li>
-            ))}
-          </ul> : <EmptyState title="No PDF files" detail={statusDescriptions[scan.kind]} />}
+              ))}</ul>
+            </section>
+          }) : <EmptyState title="No PDF files" detail={statusDescriptions[scan.kind]} />}
         </aside>
 
         <section className="preview" aria-labelledby={`${id}-file-details-title`}>
@@ -217,7 +223,11 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
           <article className="paper file-paper">
             {selectedFile ? <>
               <h3>{selectedFile.filename}</h3>
-              <dl><dt>Origin</dt><dd>{selectedFile.origin}</dd><dt>Availability</dt><dd>{selectedFile.detail}</dd></dl>
+              <dl><dt>Origin</dt><dd>{selectedFile.origin}</dd><dt>Availability</dt><dd>{selectedFile.detail}</dd>
+                {selectedFile.snippet && <><dt>Message</dt><dd>{selectedFile.snippet}</dd></>}
+                {selectedFile.size && <><dt>Size</dt><dd>{selectedFile.size}</dd></>}
+                {selectedFile.evidence?.length ? <><dt>Evidence</dt><dd>{selectedFile.evidence.join(' · ')}</dd></> : null}
+              </dl>
             </> : <EmptyState title="No file selected" detail="File details will appear here when you select a PDF." />}
           </article>
         </section>

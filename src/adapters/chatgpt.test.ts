@@ -39,3 +39,22 @@ it('reads the reported thread variant and preserves an unknown turn with explici
   ])
   expect(warnings.map(({ code }) => code)).toContain('unknown-role')
 })
+
+it('classifies visible PDF file cards by turn and excludes citations and ordinary text', () => {
+  const { turns } = read(`<main>
+    <article data-testid="conversation-turn-1"><div data-message-author-role="user">Review report.pdf</div>
+      <div data-testid="file-attachment" data-file-name="report.pdf"><button disabled aria-label="Download report.pdf"></button></div></article>
+    <article data-testid="conversation-turn-2"><div data-message-author-role="assistant"><p>Read <a href="https://example.test/paper.pdf">paper.pdf</a> and mention notes.pdf.</p>
+      <div data-testid="file-card" data-file-name="report.pdf" data-file-size="2 KB"><a href="https://example.test/file?sig=opaque" download="report.pdf">Download</a></div>
+      <div data-testid="file-card" data-file-name="hidden.pdf" hidden><button>Download</button></div>
+      <div data-testid="file-card" data-file-name="Raw attachment" data-mime-type="application/pdf"><button aria-label="Download">Download</button></div>
+      <a href="https://example.test/independent.pdf" download="independent.pdf">Download</a>
+    </div></article></main>`)
+  const files = chatgpt.listAttachments(document.querySelector('main')!, turns)
+  expect(files.map(({ filename, origin, action }) => [filename, origin, action])).toEqual([
+    ['report.pdf', 'uploaded', 'unavailable'], ['report.pdf', 'generated', 'native'],
+    ['Raw attachment', 'generated', 'native'], ['independent.pdf', 'unknown', 'native'],
+  ])
+  expect(files[1]?.size).toBe('2 KB')
+  expect(files[2]?.evidence).toContain('PDF MIME hint')
+})

@@ -4,7 +4,7 @@ import type { WorkspaceReply, WorkspaceRequest } from '../session'
 import { isSourceReply, sourceErrors } from '../source-contract'
 import type { SourceReply, SourceRequest } from '../source-contract'
 import { WorkspaceView } from './workspace-view'
-import type { PreviewTurn, ScanState } from './workspace-view'
+import type { PreviewFile, PreviewTurn, ScanState } from './workspace-view'
 import { blockText } from '../blocks'
 
 function connectionState(reply: WorkspaceReply | undefined): ScanState {
@@ -98,9 +98,15 @@ export function Workspace({ sessionId, sampleHref }: { sessionId: string; sample
   })) ?? []
   const first = turns[0]
   const last = turns[turns.length - 1]
+  const origins = { generated: 'Assistant-generated', uploaded: 'User-uploaded', unknown: 'Unknown' } as const
+  const files: PreviewFile[] = capture?.attachments.map((attachment) => ({
+    id: attachment.id, filename: attachment.filename, origin: origins[attachment.origin], evidence: attachment.evidence,
+    size: attachment.size, snippet: turns.find(({ id }) => id === attachment.messageId)?.title,
+    detail: attachment.action === 'native' ? 'The source page shows a download control.' : 'The source page shows no available download.',
+  })) ?? []
 
   return (
-    <WorkspaceView key={capture?.id ?? sessionId} scan={scan} turns={turns}
+    <WorkspaceView key={capture?.id ?? sessionId} scan={scan} turns={turns} files={files}
       rescan={connected ? () => setRequestNumber((number) => number + 1) : undefined}
       toolbarExtra={(connected || sampleHref) && <>
         {sampleHref && <a href={sampleHref}>Open sample workspace</a>}

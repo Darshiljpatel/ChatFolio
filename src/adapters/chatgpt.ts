@@ -1,5 +1,6 @@
 import { isDisplayed } from './dom'
 import { readBlocks } from './read-blocks'
+import { chatgptFileCards, fileVisible, findPdfAttachments } from './pdf-files'
 import type { DisplayedTurn, SiteAdapter } from './site-adapter'
 import type { Role, Warning } from '../source-contract'
 
@@ -41,7 +42,8 @@ function readTurns(root: Element, includeImages?: boolean): { turns: DisplayedTu
     if (!isDisplayed(element)) continue
     const content = element.querySelector(selectors.content) ?? element
     const blocks = isDisplayed(content) ? readBlocks(content, images) : []
-    if (blocks.length) turns.push({ element, role: roleOf(element), blocks })
+    const wrapper = element.closest(selectors.turn) ?? element
+    if (blocks.length || wrapper.querySelector(chatgptFileCards)) turns.push({ element, role: roleOf(element), blocks })
   }
 
   const warnings: Warning[] = []
@@ -61,6 +63,6 @@ export const chatgpt: SiteAdapter = {
     isDisplayed(root) && root.querySelector(`${selectors.turn}, ${selectors.author}`)) ?? null,
   conversationKey: (_root, url) => url.pathname,
   readTurns,
-  listAttachments: () => [],
-  relocateAttachment: () => null,
+  listAttachments: (root, turns) => findPdfAttachments(root, turns, selectors.turn, chatgptFileCards),
+  relocateAttachment: (root, candidate) => root.contains(candidate.element) && fileVisible(candidate.element) ? candidate.element : null,
 }

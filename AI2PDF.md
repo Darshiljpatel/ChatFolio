@@ -39,7 +39,7 @@ Keep A, B and C independent in the UI and in verification. Label previews as pre
 - [x] 06 · Select responses and edit the export draft.
 - [x] 07 · Save a searchable conversation PDF.
 - [x] 08 · Preserve equations, code and opt-in images.
-- [ ] 09 · Discover existing PDFs and classify attachment origin.
+- [x] 09 · Discover existing PDFs and classify attachment origin.
 - [ ] 10 · Download assistant-generated originals where available.
 - [ ] 11 · Retrieve uploaded originals where available and verify A, B and C independently.
 - [ ] 12 · Manage multiple downloads.
@@ -134,3 +134,8 @@ See [README.md](README.md) for Windows installation, a manual toolbar check and 
 - Bundled KaTeX with trust disabled and capped expansion, and bundled Prism for local syntax highlighting. The source reader prefers TeX annotations and renders a single visual layer. Unsupported or unusually long expressions use readable TeX. Rendering of scripts such as Devanagari depends on installed fonts. [KaTeX renderer options](https://katex.org/docs/options)
 - Images are off by default. Opt-in capture copies already decoded raster pixels within size limits and shows an unavailable placeholder for blocked or incompatible images. It makes no additional image requests.
 - Lint, type checking, 26 tests and the production build passed. Chromium rendered the synthetic fraction, matrix and C++ template, and displayed long-equation and inaccessible-image fallbacks. The printed PDF retained searchable C++ and Hindi text. The tests used synthetic pages only.
+
+## Step 09 verification
+
+- ChatGPT PDF discovery reads visible file cards and explicit download controls inside turns. The workspace groups assistant-generated, user-uploaded and unknown candidates and shows available evidence, size and the related message. Discovery makes no requests and starts no downloads.
+- Lint, type checking, 27 tests and the production build passed. DOM fixtures covered identical names, MIME hints, signed extensionless links with visible file-card evidence, cited PDFs, hidden cards, disabled controls and ambiguous origin. Signed-in file-card layouts remain unverified.
