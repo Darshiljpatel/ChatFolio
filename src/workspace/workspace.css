@@ -189,23 +189,91 @@ a { color: var(--green); text-underline-offset: .2em; }
 .preview { background: #eaece3; }
 .preview .region-heading { background: var(--paper); border-radius: .65rem .65rem 0 0; }
 .paper {
-  max-width: 44rem;
+  max-width: 48rem;
   min-height: 30rem;
   margin: clamp(.75rem, 2.5vw, 1.75rem) auto;
   width: calc(100% - 2 * clamp(.75rem, 2.5vw, 1.75rem));
-  padding: clamp(1.15rem, 4vw, 3.5rem);
+  padding: clamp(1.25rem, 4vw, 3.25rem);
   background: #fff;
   border: 1px solid #d9ded5;
+  border-radius: .35rem;
   box-shadow: 0 3px 14px #25322112;
   overflow-wrap: anywhere;
+  line-height: 1.62;
+  color: #1c2421;
 }
 
-.paper h3 { margin: 0 0 1.35rem; font: 600 clamp(1.45rem, 3vw, 2rem)/1.2 Georgia, serif; letter-spacing: -.03em; }
-.paper-turn + .paper-turn { border-top: 1px solid var(--rule); margin-top: 1.15rem; padding-top: 1.1rem; }
-.paper-turn h4 { margin: 0 0 .25rem; color: var(--green); font-size: .84rem; }
-.paper-turn p { margin: .45rem 0; }
-.paper pre { white-space: pre-wrap; margin: .85rem 0 0; padding: .85rem; border-radius: .25rem; background: #edf0ea; font-size: .86rem; }
-.paper .equation { margin-block: .85rem; font-family: Georgia, serif; font-size: 1.15rem; }
+.paper .paper-title,
+.paper > h3 {
+  margin: 0 0 .35rem;
+  padding-bottom: .75rem;
+  border-bottom: 2px solid var(--green);
+  font: 700 clamp(1.5rem, 3vw, 2.05rem)/1.22 Georgia, serif;
+  letter-spacing: -.025em;
+  color: #15211c;
+}
+.paper-date { margin: .35rem 0 1.25rem; font-size: .82em; color: var(--muted); }
+.paper-turn { margin-top: 1.25rem; }
+.paper-turn + .paper-turn { border-top: 1px solid #e3e6de; padding-top: 1.2rem; }
+.paper-turn.turn-question {
+  padding: .9rem 1.05rem;
+  border: 1px solid #d8e2dc;
+  border-left: 4px solid var(--green);
+  border-radius: .35rem;
+  background: #f5f8f5;
+}
+.paper-turn.turn-question + .paper-turn { border-top: 0; padding-top: .5rem; }
+.paper-turn .turn-role {
+  display: inline-block;
+  margin: 0 0 .5rem;
+  padding: .12rem .5rem;
+  border-radius: 2rem;
+  background: #e6eee8;
+  color: var(--green);
+  font-size: .68em;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.paper-turn.turn-answer .turn-role { background: #edf0ea; color: #364740; }
+.paper .paper-heading { margin: 1.15em 0 .45em; font-weight: 700; line-height: 1.28; color: #16221d; }
+.paper .paper-h1 { font-size: 1.38em; border-bottom: 1px solid #e3e6de; padding-bottom: .25em; }
+.paper .paper-h2 { font-size: 1.2em; }
+.paper .paper-h3 { font-size: 1.08em; }
+.paper .paper-h4, .paper .paper-h5, .paper .paper-h6 { font-size: 1em; color: #303d37; }
+.paper-turn p { margin: .55em 0; }
+.paper-turn ul, .paper-turn ol { margin: .5em 0 .75em; padding-left: 1.5em; }
+.paper-turn li { margin: .25em 0; }
+.paper-turn code {
+  padding: .08em .32em;
+  border-radius: .2rem;
+  background: #edf0ea;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .88em;
+}
+.paper pre { white-space: pre-wrap; margin: .85rem 0; padding: .9rem 1rem; border: 1px solid #dde2d9; border-radius: .35rem; background: #f2f4ef; font-size: .84em; line-height: 1.5; }
+.paper pre code { padding: 0; background: transparent; font-size: inherit; }
+.writing-card {
+  margin: .95rem 0;
+  border: 1px solid #cfd8d1;
+  border-radius: .4rem;
+  background: #fafbf9;
+  overflow: hidden;
+}
+.writing-card-header {
+  padding: .42rem .85rem;
+  background: #eaf0eb;
+  border-bottom: 1px solid #d4ddd6;
+  color: var(--green);
+  font-size: .74em;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.writing-card-body { padding: .65rem .95rem; font-size: .95em; }
+.writing-card-body > :first-child { margin-top: 0; }
+.writing-card-body > :last-child { margin-bottom: 0; }
+.paper .equation { margin-block: .85rem; font-family: Georgia, serif; font-size: 1.12em; }
 .math-display { display: block; max-width: 100%; overflow-x: auto; }
 .math-fallback { white-space: pre-wrap; overflow-wrap: anywhere; }
 .syntax-keyword, .syntax-selector { color: #62348c; }
@@ -216,14 +284,45 @@ a { color: var(--green); text-underline-offset: .2em; }
 .paper-dark :is(.syntax-string, .syntax-char) { color: #abd9b4; }
 .paper-dark :is(.syntax-number, .syntax-boolean) { color: #f3b49b; }
 .paper-dark .syntax-comment { color: #bad0bf; }
-.conversation-image { margin: .8rem 0; }
-.conversation-image img { display: block; max-width: 100%; height: auto; }
-.image-placeholder { color: var(--muted); }
+.conversation-image {
+  margin: .9rem 0;
+  padding: .5rem;
+  border: 1px solid #dfe4dc;
+  border-radius: .4rem;
+  background: #fafbf9;
+  break-inside: avoid;
+}
+.conversation-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 28rem;
+  width: auto;
+  height: auto;
+  margin-inline: auto;
+  border-radius: .25rem;
+}
+.conversation-image figcaption {
+  margin-top: .45rem;
+  color: var(--muted);
+  font-size: .78em;
+  line-height: 1.35;
+  text-align: center;
+}
+.image-placeholder {
+  margin: .6rem 0;
+  padding: .48rem .75rem;
+  border: 1px dashed #c8d0c5;
+  border-radius: .3rem;
+  background: #f5f6f2;
+  color: var(--muted);
+  font-size: .82em;
+  line-height: 1.35;
+}
 .table-scroll { overflow: auto; margin-top: .85rem; }
-.paper table { width: 100%; border-collapse: collapse; text-align: left; font-size: .88rem; }
+.paper table { width: 100%; border-collapse: collapse; text-align: left; font-size: .88em; }
 .paper caption { text-align: left; font-weight: 650; margin-bottom: .35rem; }
-.paper th, .paper td { border: 1px solid var(--rule); padding: .45rem .55rem; }
-.paper th { background: #eef1ea; }
+.paper th, .paper td { border: 1px solid var(--rule); padding: .5rem .6rem; }
+.paper th { background: #eef1ea; font-weight: 650; }
 .paper dl { margin: 0; }
 .paper dt { font-weight: 650; }
 .paper dd { color: var(--muted); margin: .2rem 0 1rem; }
@@ -233,23 +332,29 @@ a { color: var(--green); text-underline-offset: .2em; }
 .paper .empty-state { padding: 0; max-width: 24rem; }
 .print-options { padding: .7rem 1rem 0; font-size: .85rem; }
 .print-options > div { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .55rem; }
-.paper-date { font-size: .82em; color: var(--muted); }
 .paper-dark { background: #222b27; color: #f0f4ed; --green: #b7e1cc; --muted: #c6d1c9; --rule: #59655e; }
-.paper-dark pre, .paper-dark th { background: #35413a; }
+.paper-dark .paper-title, .paper-dark .paper-heading { color: #f0f4ed; }
+.paper-dark .paper-turn.turn-question { background: #2b3631; border-color: #425049; }
+.paper-dark .writing-card, .paper-dark .conversation-image, .paper-dark .image-placeholder { background: #2b3631; border-color: #425049; }
+.paper-dark .writing-card-header { background: #35413a; border-color: #425049; }
+.paper-dark .paper-turn code, .paper-dark pre, .paper-dark th { background: #35413a; border-color: #495750; }
 .print-sheet { display: none; }
 
 @media print {
   :root { color: #141414; background: white; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .workspace { display: none; }
-  .print-sheet { display: block; color: #141414; background: white; width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; border: 0; box-shadow: none; }
-  .print-sheet h3, .print-sheet h4, .print-sheet h5, .print-sheet h6, .print-sheet caption { break-after: avoid; }
+  .print-sheet { display: block; color: #141414; background: white; width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+  .print-sheet .paper-title, .print-sheet .paper-heading, .print-sheet caption, .print-sheet .turn-role, .print-sheet .writing-card-header { break-after: avoid; }
   .print-sheet p { orphans: 2; widows: 2; }
+  .print-sheet .writing-card { overflow: visible; }
+  .print-sheet .conversation-image, .print-sheet .image-placeholder, .print-sheet .writing-card-header { break-inside: avoid; }
   .print-sheet .table-scroll { overflow: visible; }
   .print-sheet table { table-layout: fixed; }
   .print-sheet thead { display: table-header-group; }
   .print-sheet tr { break-inside: avoid; }
   .print-sheet pre { overflow-wrap: anywhere; word-break: break-word; }
-  .print-sheet img { max-width: 100%; max-height: 75vh; object-fit: contain; }
+  .print-sheet .conversation-image img { max-width: 100%; max-height: 60vh; object-fit: contain; }
   .print-sheet .math-display { overflow: visible; }
 }
 

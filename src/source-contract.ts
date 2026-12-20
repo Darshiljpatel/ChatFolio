@@ -1,5 +1,5 @@
 import { isSessionId } from './session'
-import { safeLink } from './blocks'
+import { safeImageUrl, safeLink } from './blocks'
 import type { Block, Inline } from './blocks'
 
 export type Provider = 'chatgpt' | 'gemini' | 'claude' | 'perplexity' | 'copilot' | 'deepseek' | 'grok' | 'selection'
@@ -91,8 +91,10 @@ function isBlock(value: unknown, depth = 0): value is Block {
       (value.preserveWhitespace === undefined || typeof value.preserveWhitespace === 'boolean') &&
       (value.inline === undefined || list(value.inline, 2000, (item): item is Inline => isInline(item)))
     case 'code': case 'equation': return text(value.text, 500_000) && (value.language === undefined || text(value.language, 40))
-    case 'image': return text(value.alt, 500) && (value.src === undefined || (text(value.src, 600_000) && /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(value.src)))
-    case 'quote': return blocks(value.children)
+    case 'image': return text(value.alt, 500) && (value.src === undefined ||
+      (text(value.src, 2_000_000) && (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value.src) ||
+        safeImageUrl(value.src) === value.src)))
+    case 'quote': return blocks(value.children) && (value.title === undefined || text(value.title, 120))
     case 'list': return typeof value.ordered === 'boolean' && list(value.items, 1000, blocks)
     case 'table': return text(value.caption, 500) && cells(value.columns) && list(value.rows, 1000, cells)
     default: return false

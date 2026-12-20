@@ -1,6 +1,20 @@
+import { useState } from 'react'
 import type { Block, Inline } from '../blocks'
-import { safeLink } from '../blocks'
+import { safeImageUrl, safeLink } from '../blocks'
 import { CodeText, MathText } from './stem'
+
+function ConversationImage({ alt, src }: { alt: string; src?: string }) {
+  const [failed, setFailed] = useState(false)
+  const validSrc = src && (/^data:image\/(?:png|jpeg|webp);base64,/i.test(src) || safeImageUrl(src)) ? src : undefined
+  if (!validSrc || failed) return <p className="image-placeholder">Image unavailable. {alt}</p>
+  const caption = alt && alt !== 'Conversation image' ? alt : undefined
+  return (
+    <figure className="conversation-image">
+      <img src={validSrc} alt={alt} referrerPolicy="no-referrer" loading="eager" onError={() => setFailed(true)} />
+      {caption && <figcaption>{caption}</figcaption>}
+    </figure>
+  )
+}
 
 function InlineContent({ items }: { items: Inline[] }) {
   return items.map((item, index) => {
@@ -21,15 +35,20 @@ export function PreviewBlock({ block }: { block: Block }) {
   switch (block.kind) {
     case 'paragraph': return <p className={block.preserveWhitespace ? 'selected-text' : undefined}>{block.inline ? <InlineContent items={block.inline} /> : block.text}</p>
     case 'heading': {
-      const level = Math.min(6, (block.level ?? 1) + 3)
-      const Tag = level === 4 ? 'h4' : level === 5 ? 'h5' : 'h6'
-      return <Tag>{block.inline ? <InlineContent items={block.inline} /> : block.text}</Tag>
+      const orig = Math.min(6, Math.max(1, block.level ?? 1))
+      const level = Math.min(6, orig + 2)
+      const Tag = level === 3 ? 'h3' : level === 4 ? 'h4' : level === 5 ? 'h5' : 'h6'
+      return <Tag className={`paper-heading paper-h${orig}`}>{block.inline ? <InlineContent items={block.inline} /> : block.text}</Tag>
     }
     case 'equation': return <div className="equation"><MathText source={block.text} display /></div>
     case 'code': return <CodeText text={block.text} language={block.language} />
-    case 'image': return block.src ? <figure className="conversation-image"><img src={block.src} alt={block.alt} /></figure> :
-      <p className="image-placeholder">Image unavailable. {block.alt}</p>
-    case 'quote': return <blockquote>{block.children.map((child, index) => <PreviewBlock key={index} block={child} />)}</blockquote>
+    case 'image': return <ConversationImage alt={block.alt} src={block.src} />
+    case 'quote': return block.title ? (
+      <div className="writing-card">
+        <div className="writing-card-header">{block.title}</div>
+        <div className="writing-card-body">{block.children.map((child, index) => <PreviewBlock key={index} block={child} />)}</div>
+      </div>
+    ) : <blockquote>{block.children.map((child, index) => <PreviewBlock key={index} block={child} />)}</blockquote>
     case 'list': {
       const Tag = block.ordered ? 'ol' : 'ul'
       return <Tag>{block.items.map((items, index) => <li key={index}>{items.map((child, childIndex) => <PreviewBlock key={childIndex} block={child} />)}</li>)}</Tag>

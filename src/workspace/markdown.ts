@@ -30,7 +30,11 @@ function convert(block: Block): string {
   switch (block.kind) {
     case 'paragraph': return block.inline ? inlineMarkdown(block.inline) : escape(block.text)
     case 'heading': return `${'#'.repeat(Math.min(6, (block.level ?? 1) + 2))} ${block.inline ? inlineMarkdown(block.inline) : escape(block.text)}`
-    case 'quote': return block.children.map(convert).join('\n\n').split('\n').map((line) => `> ${line}`).join('\n')
+    case 'quote': {
+      const body = block.children.map(convert).join('\n\n')
+      if (block.title) return `#### ${escape(block.title)}\n\n${body.split('\n').map((line) => `> ${line}`).join('\n')}`
+      return body.split('\n').map((line) => `> ${line}`).join('\n')
+    }
     case 'equation': return `$$\n${block.text}\n$$`
     case 'image': return `[Image omitted: ${escape(block.alt)}]`
     case 'code': {

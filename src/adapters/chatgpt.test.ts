@@ -11,6 +11,51 @@ function read(markup: string) {
 
 afterEach(() => { document.body.replaceChildren() })
 
+it('reads separate assistant Markdown regions and a visible writing editor in order', () => {
+  const { turns } = read(`<main><article data-testid="conversation-turn-1">
+    <div data-message-author-role="assistant"><div class="markdown"><p>Introduction</p></div>
+    <div data-testid="writing-block"><button>Writing</button><div contenteditable="true"><p>Draft body</p></div></div>
+    <div class="markdown"><p>Closing paragraph</p></div>
+    <div class="markdown" hidden>Hidden branch</div></div>
+  </article><form><div contenteditable="true">Unsent input</div></form></main>`)
+  expect(turns[0]?.blocks.map(blockText)).toEqual(['Introduction', 'Draft body', 'Closing paragraph'])
+  expect(turns[0]?.blocks[1]).toMatchObject({ kind: 'quote', title: 'Writing' })
+})
+
+it('strips visually hidden speaker labels, keeps combined user+assistant turns and captures wrapped HTTPS images', () => {
+  document.body.innerHTML = `<main>
+    <article data-turn-key="turn-1">
+      <div data-chatgpt-search-unit-key="turn-1:user"><h5 class="sr-only">You said:</h5></div>
+      <div data-user-message-bubble="true"><p>Design a gold shop</p></div>
+      <div data-chatgpt-search-unit-key="turn-1:assistant">
+        <div data-markdown-text-style="assistant-message"><p>Visual direction</p></div>
+        <a href="https://example.com/gallery"><img src="https://images.example.com/showroom?size=large" alt="Luxury showroom" /><span>Luxury showroom</span></a>
+      </div>
+    </article>
+  </main>`
+  const root = chatgpt.findRoot(document)
+  if (!root) throw new Error('No fixture conversation')
+  const { turns } = chatgpt.readTurns(root, true)
+  expect(turns.map((turn) => turn.role)).toEqual(['user', 'assistant'])
+  expect(turns[0]?.blocks.map(blockText)).toEqual(['Design a gold shop'])
+  expect(turns[1]?.blocks).toContainEqual({ kind: 'image', alt: 'Luxury showroom', src: 'https://images.example.com/showroom?size=large' })
+})
+
+it('picks the conversation root with the most turns and includes loose author nodes outside turn wrappers', () => {
+  document.body.innerHTML = `<main>
+    <div data-thread-find-target="conversation"><article data-testid="conversation-turn-1"><div data-message-author-role="user"><p>First question</p></div></article></div>
+    <div data-message-author-role="assistant"><p>Loose assistant answer</p></div>
+    <div data-thread-find-target="conversation"><article data-testid="conversation-turn-2"><div data-message-author-role="user"><p>Second question</p></div></article></div>
+  </main>`
+  const root = chatgpt.findRoot(document)
+  if (!root) throw new Error('No fixture conversation')
+  expect(root.tagName).toBe('MAIN')
+  const { turns } = chatgpt.readTurns(root)
+  expect(turns.map((turn) => [turn.role, turn.blocks.map(blockText).join(' ')])).toEqual([
+    ['user', 'First question'], ['assistant', 'Loose assistant answer'], ['user', 'Second question'],
+  ])
+})
+
 it('preserves repeated displayed turns and excludes hidden branches, toolbars and composer content', () => {
   const { turns, warnings } = read(`
     <nav>Conversation list</nav><main>

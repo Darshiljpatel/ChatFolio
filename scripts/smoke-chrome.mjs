@@ -187,7 +187,7 @@ try {
     image.addEventListener('load', resolve, {once:true}); image.src = canvas.toDataURL();
     document.querySelector('[data-message-author-role="assistant"]').append(image);
   })`)
-  await evaluate(workspace, 'document.querySelector(".workspace-tools input").click()')
+  await click(workspace, 'Rescan')
   await until(() => evaluate(workspace, 'document.querySelector(".image-placeholder")?.textContent'),
     (text) => text?.includes('Oversized synthetic image'), 'Oversized image did not fall back to a placeholder')
   assert.equal(await evaluate(workspace, 'document.querySelectorAll(".paper img").length'), 0)

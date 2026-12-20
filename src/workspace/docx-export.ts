@@ -35,7 +35,7 @@ export function exportDocx(job: PrintJob): Promise<Blob> {
       case 'code': return [new Paragraph({ children: lineRuns(block.text, { font: 'Consolas' }) })]
       case 'equation': return [new Paragraph({ children: lineRuns(`TeX: ${block.text}`, { font: 'Consolas' }) })]
       case 'image': return [new Paragraph({ text: `[Image omitted: ${block.alt}]` })]
-      case 'quote': return [new Paragraph({ text: 'Quote', style: 'Quote' }), ...block.children.flatMap((child) => blockChildren(child, depth))]
+      case 'quote': return [new Paragraph({ text: block.title ?? 'Quote', heading: block.title ? HeadingLevel.HEADING_4 : undefined, style: block.title ? undefined : 'Quote' }), ...block.children.flatMap((child) => blockChildren(child, depth))]
       case 'table': {
         const count = Math.max(block.columns.length, ...block.rows.map((row) => row.length))
         if (!count) return []

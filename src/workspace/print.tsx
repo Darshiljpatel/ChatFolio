@@ -45,23 +45,36 @@ export function PrintOptions({ settings, setSettings }: { settings: PrintSetting
 
 export function PaperContent({ turns, title, settings, date, sections }: PrintJob) {
   const content = (items: PreviewTurn[]) => items.map((turn) => (
-    <section className="paper-turn" key={turn.id}>
-      {settings.roles && <h4>{turn.role}</h4>}
+    <section className={`paper-turn ${turn.role === 'Question' ? 'turn-question' : turn.role === 'Answer' ? 'turn-answer' : ''}`} key={turn.id}>
+      {settings.roles && <h4 className="turn-role">{turn.role}</h4>}
       {turn.blocks.map((block, index) => <PreviewBlock block={block} key={index} />)}
     </section>
   ))
   return <>
-    {settings.title && <h3>{title}</h3>}
+    {settings.title && <h3 className="paper-title">{title}</h3>}
     {settings.date && <p className="paper-date">{date}</p>}
     {sections ? <>
-      <nav aria-label="Contents"><h4>Contents</h4><ol>{sections.map((section) => (
+      <nav aria-label="Contents"><h4 className="paper-heading paper-h3">Contents</h4><ol>{sections.map((section) => (
         <li key={section.id}><a href={`#study-${section.id}`}>{section.title}</a></li>
       ))}</ol></nav>
       {sections.map((section) => <section className="study-section" key={section.id}>
-        <h4 id={`study-${section.id}`}>{section.title}</h4>{content(section.turns)}
+        <h4 className="paper-heading paper-h2" id={`study-${section.id}`}>{section.title}</h4>{content(section.turns)}
       </section>)}
     </> : content(turns)}
   </>
+}
+
+function waitForImage(image: HTMLImageElement): Promise<void> {
+  if (image.complete) return image.decode().catch(() => undefined)
+  return new Promise((resolve) => {
+    const done = () => {
+      image.removeEventListener('load', done)
+      image.removeEventListener('error', done)
+      resolve()
+    }
+    image.addEventListener('load', done, { once: true })
+    image.addEventListener('error', done, { once: true })
+  })
 }
 
 export function PrintSheet({ job, onClose }: { job: PrintJob; onClose: () => void }) {
@@ -71,7 +84,8 @@ export function PrintSheet({ job, onClose }: { job: PrintJob; onClose: () => voi
     const originalTitle = document.title
     async function print() {
       const images = [...(sheet.current?.querySelectorAll('img') ?? [])]
-      await Promise.allSettled([document.fonts?.ready, ...images.map((image) => image.decode())])
+      const mediaReady = Promise.allSettled([document.fonts?.ready, ...images.map(waitForImage)])
+      await Promise.race([mediaReady, new Promise((resolve) => setTimeout(resolve, 6000))])
       if (!current) return
       document.title = filenameStem(job.title)
       window.print()
@@ -86,7 +100,7 @@ export function PrintSheet({ job, onClose }: { job: PrintJob; onClose: () => voi
   }, [job, onClose])
 
   return <article ref={sheet} className="paper print-sheet" style={{ fontSize: `${job.settings.font}pt` }}>
-    <style>{`@page { size: ${job.settings.size}; margin: ${margins[job.settings.margin]}; @bottom-center { content: counter(page); font-size: 9pt; } }`}</style>
+    <style>{`@page { size: ${job.settings.size}; margin: ${margins[job.settings.margin]}; @top-left { content: ""; } @top-center { content: ""; } @top-right { content: ""; } @bottom-left { content: ""; } @bottom-right { content: ""; } @bottom-center { content: counter(page); font-size: 9pt; color: #5c695e; } }`}</style>
     <PaperContent {...job} />
   </article>
 }

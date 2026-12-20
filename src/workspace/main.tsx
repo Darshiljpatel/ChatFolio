@@ -27,7 +27,8 @@ function LiveWorkspace() {
         !isSessionId(message.sessionId) || typeof message.workspaceTabId !== 'number') return false
       const session = message.sessionId
       void chrome.tabs.getCurrent().then((tab) => {
-        if (tab?.id !== message.workspaceTabId || location.hash.slice(1) !== previousId) { reply(false); return }
+        if (tab?.id !== message.workspaceTabId) return
+        if (location.hash.slice(1) !== previousId) { reply(false); return }
         history.replaceState(null, '', `#${session}`)
         setSessionId(session)
         reply({ previousId })

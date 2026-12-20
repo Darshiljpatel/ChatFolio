@@ -27,3 +27,20 @@ it('captures only one TeX annotation and requires image opt-in', () => {
   expect(JSON.stringify(normal)).toContain('हिन्दी')
   expect(readBlocks(content, { count: 0, bytes: 0 }).at(-1)).toEqual({ kind: 'image', alt: 'A diagram' })
 })
+
+it('extracts deeply nested writing editors, textareas and rich role=button cards while skipping composers', () => {
+  const content = document.createElement('div')
+  const nest = (inner: string, levels: number) => '<div>'.repeat(levels) + inner + '</div>'.repeat(levels)
+  content.innerHTML = nest(`
+    <div role="button"><p>Prompt card inside role button</p><div contenteditable="true"><p>Nested prompt body</p></div></div>
+    <textarea>Textarea draft</textarea>
+    <form><div id="prompt-textarea" contenteditable="true">Composer input</div></form>
+  `, 16)
+  content.querySelector('textarea')!.value = 'Textarea draft'
+  const blocks = readBlocks(content)
+  const serialized = JSON.stringify(blocks)
+  expect(serialized).toContain('Prompt card inside role button')
+  expect(serialized).toContain('Nested prompt body')
+  expect(serialized).toContain('Textarea draft')
+  expect(serialized).not.toContain('Composer input')
+})

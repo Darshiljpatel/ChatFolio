@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { blockText } from '../blocks'
 import type { Block } from '../blocks'
@@ -49,12 +49,14 @@ type WorkspaceViewProps = {
   activity?: ReactNode
   actOnFile?: FileHandler
   addToStudy?: (draft: PrintJob) => void
+  autoPrint?: boolean
+  onAutoPrinted?: () => void
 }
 
 type Draft = { excluded: Set<string>; hidden: Set<string>; title?: string }
 const cleanDraft: Draft = { excluded: new Set(), hidden: new Set(), title: undefined }
 
-export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversation', toolbarExtra, rescan, activity, actOnFile, addToStudy }: WorkspaceViewProps) {
+export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversation', toolbarExtra, rescan, activity, actOnFile, addToStudy, autoPrint, onAutoPrinted }: WorkspaceViewProps) {
   const id = useId()
   const [tab, setTab] = useState<TabId>('conversation')
   const [history, setHistory] = useState<Draft[]>([cleanDraft])
@@ -70,6 +72,17 @@ export function WorkspaceView({ scan, turns = [], files = [], title = 'Conversat
   const visibleBlocks = (turn: PreviewTurn) => ({ ...turn, blocks: turn.blocks.filter((_, index) => !hidden.has(`${turn.id}:${index}`)) })
   const printable = selectedTurns.map(visibleBlocks).filter((turn) => turn.blocks.length > 0)
   const paper = { turns: printable, title: draft.title?.trim() || title, settings, date: new Date().toLocaleDateString() }
+  const autoPrintTriggered = useRef(false)
+  const paperRef = useRef(paper)
+  paperRef.current = paper
+
+  useEffect(() => {
+    if (!autoPrint || autoPrintTriggered.current || !printable.length || tab !== 'conversation') return
+    autoPrintTriggered.current = true
+    onAutoPrinted?.()
+    const timer = setTimeout(() => setJob(paperRef.current), 150)
+    return () => clearTimeout(timer)
+  }, [autoPrint, onAutoPrinted, printable.length, tab])
   const intro = selectedTurns.find((turn) => turn.role === 'Answer' && turn.blocks.length > 1 &&
     turn.blocks[0]?.kind === 'paragraph' && !hidden.has(`${turn.id}:0`))
   const visibleFiles = files.filter((file) => filter === 'all' || file.origin === filter ||

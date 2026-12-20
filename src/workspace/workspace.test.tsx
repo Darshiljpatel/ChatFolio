@@ -46,7 +46,7 @@ describe('workspace connection', () => {
     const rescan = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Rescan')!
     await act(async () => { rescan.click() })
     expect(container.querySelector('.paper')?.textContent).toContain('New conversation')
-    expect(sendMessage).toHaveBeenLastCalledWith({ type: 'source:rescan', sessionId })
+    expect(sendMessage).toHaveBeenLastCalledWith({ type: 'source:rescan', sessionId, includeImages: true })
   })
 
   it('sends only its session ID and shows a successful connection', async () => {
@@ -54,7 +54,7 @@ describe('workspace connection', () => {
       .mockResolvedValueOnce({ type: 'error', code: 'unsupported' })
     expect(await render()).toContain('does not have a conversation adapter yet')
     expect(sendMessage).toHaveBeenNthCalledWith(1, { type: 'workspace:connect', sessionId })
-    expect(sendMessage).toHaveBeenNthCalledWith(2, { type: 'source:scan', sessionId })
+    expect(sendMessage).toHaveBeenNthCalledWith(2, { type: 'source:scan', sessionId, includeImages: true })
     expect(container.textContent).toContain('example.com')
     expect(container.textContent).toContain('Unsupported site')
     expect(container.textContent).not.toMatch(/notes\.pdf|DBMS|syllabus\.pdf/)

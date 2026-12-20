@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { isSessionId, isWorkspaceReply, statusMessages } from '../session'
 import type { WorkspaceReply, WorkspaceRequest } from '../session'
 import { isSourceReply, sourceErrors } from '../source-contract'
@@ -26,13 +26,25 @@ function connectionState(reply: WorkspaceReply | undefined): ScanState {
   }
 }
 
+const autoPrintStorageKey = 'ai2pdf-auto-print'
+const printedSessions = new Set<string>()
+
+function readAutoPrint(): boolean {
+  try {
+    const stored = globalThis.localStorage?.getItem(autoPrintStorageKey)
+    return stored === null ? true : stored === '1'
+  } catch { return true }
+}
+
 export function Workspace({ sessionId, sampleHref, addToStudy }: { sessionId: string; sampleHref?: string; addToStudy?: (draft: PrintJob) => void }) {
   const valid = isSessionId(sessionId)
   const [result, setResult] = useState<{ sessionId: string; reply: WorkspaceReply }>()
   const [requestNumber, setRequestNumber] = useState(0)
   const [selectedText, setSelectedText] = useState(false)
-  const [includeImages, setIncludeImages] = useState(false)
+  const [includeImages, setIncludeImages] = useState(true)
+  const [autoPrint, setAutoPrint] = useState(readAutoPrint)
   const [scanResult, setScanResult] = useState<{ sessionId: string; requestNumber: number; reply: SourceReply }>()
+  const markAutoPrinted = useCallback(() => { printedSessions.add(sessionId) }, [sessionId])
 
   useEffect(() => {
     if (!valid) return
@@ -105,6 +117,9 @@ export function Workspace({ sessionId, sampleHref, addToStudy }: { sessionId: st
   })) ?? []
   const first = turns[0]
   const last = turns[turns.length - 1]
+  const firstQuestion = turns.find((turn) => turn.role === 'Question') ?? first
+  const suggestedTitle = firstQuestion ? firstQuestion.title.slice(0, 80).trim() : (capture?.source.siteName ?? 'Conversation')
+  const shouldAutoPrint = autoPrint && Boolean(capture?.messages.length) && requestNumber === 0 && !printedSessions.has(sessionId)
   const offerSelection = connected && (selectedText || (source?.type === 'error' && source.code === 'unsupported'))
   const origins = { generated: 'Assistant-generated', uploaded: 'User-uploaded', unknown: 'Unknown' } as const
   const files: PreviewFile[] = capture?.attachments.map((attachment) => ({
@@ -136,8 +151,10 @@ export function Workspace({ sessionId, sampleHref, addToStudy }: { sessionId: st
   }
 
   return (
-    <WorkspaceView key={capture?.id ?? sessionId} scan={scan} turns={turns} files={files} actOnFile={capture ? actOnFile : undefined}
+    <WorkspaceView key={capture?.id ?? sessionId} scan={scan} title={suggestedTitle} turns={turns} files={files} actOnFile={capture ? actOnFile : undefined}
       addToStudy={addToStudy}
+      autoPrint={shouldAutoPrint}
+      onAutoPrinted={markAutoPrinted}
       rescan={connected && !offerSelection ? () => setRequestNumber((number) => number + 1) : undefined}
       toolbarExtra={(connected || sampleHref) && <>
         {sampleHref && <a href={sampleHref}>Open sample workspace</a>}
@@ -148,7 +165,12 @@ export function Workspace({ sessionId, sampleHref, addToStudy }: { sessionId: st
         {connected && !offerSelection && <label><input type="checkbox" checked={includeImages} onChange={(event) => {
           setIncludeImages(event.currentTarget.checked)
           setRequestNumber((number) => number + 1)
-        }} /> Include accessible images</label>}
+        }} /> Include images</label>}
+        {connected && !offerSelection && <label><input type="checkbox" checked={autoPrint} onChange={(event) => {
+          const next = event.currentTarget.checked
+          setAutoPrint(next)
+          try { globalThis.localStorage?.setItem(autoPrintStorageKey, next ? '1' : '0') } catch { /* ignore storage errors */ }
+        }} /> Auto-open Print dialog</label>}
       </>}
       activity={capture && (capture.warnings.length || first) ? <section className="capture-notes" aria-label="Capture summary">
         {first && <p><strong>First</strong> {first.title}</p>}
