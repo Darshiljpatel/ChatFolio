@@ -32,8 +32,8 @@ Keep A, B and C independent in the UI and in verification. Label previews as pre
 ## Stage checklist
 
 - [x] 01 · Record project rules and check the development environment.
-- [ ] 02 · Scaffold a loadable Chrome extension and toolbar-to-workspace flow.
-- [ ] 03 · Design the workspace and development-only synthetic examples.
+- [x] 02 · Scaffold a loadable Chrome extension and toolbar-to-workspace flow.
+- [x] 03 · Design the workspace and development-only synthetic examples.
 - [ ] 04 · Connect the source tab through validated contracts.
 - [ ] 05 · Capture the displayed ChatGPT conversation branch.
 - [ ] 06 · Select responses and edit the export draft.
@@ -75,10 +75,33 @@ npm.cmd --version
 git --version
 ```
 
-Step 02 will define npm scripts and create the lockfile. Planned commands are `npm.cmd ci`, `npm.cmd run dev`, `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test` and `npm.cmd run build`. After the first build, open `chrome://extensions`, enable Developer mode and load `dist` as an unpacked extension.
+| Command | Use |
+| --- | --- |
+| `npm.cmd ci` | Install the versions in `package-lock.json`. |
+| `npm.cmd run dev` | Watch and rebuild the unpacked extension into `dist`. Reload the extension in Chrome to pick up changes. |
+| `npm.cmd run lint` | Run ESLint. |
+| `npm.cmd run typecheck` | Check strict TypeScript types. |
+| `npm.cmd test` | Run the Vitest DOM tests. |
+| `npm.cmd run build` | Build production assets into `dist` and verify the manifest references, workspace assets and standalone probe. |
+
+See [README.md](README.md) for Windows installation, a manual toolbar check and DevTools instructions.
 
 ## Step 01 verification
 
 - Confirmed the ChatFolio folder is its own Git repository and `main` tracks `origin/main` on GitHub. The prompt file was already untracked before Step 01.
 - Verified Node.js `22.20.0`, npm `10.9.3` and Git `2.51.1.windows.1`. Found Chrome `159.0.8154.110` through its Windows application registration.
 - Build, lint, typecheck, tests and unpacked loading are pending the Step 02 scaffold. No platform capability has been verified. No Step 01 blockers were found.
+
+## Step 02 verification
+
+- The toolbar action captures Chrome's source tab ID before opening the workspace and runs the isolated probe in the top frame. The workspace URL carries a random session ID in its fragment. The worker accepts a connection request only from the matching top-level extension workspace and checks that the original document is still accessible.
+- Extension-local IndexedDB holds short-lived routing metadata for worker restarts. Records contain a random session ID, expiry and either the source tab and document IDs or a status. Sessions expire after one hour and later toolbar invocations remove expired records. The manifest permissions are `activeTab` and `scripting`.
+- Verified clean installation from the lockfile, ESLint, strict type checking, nine DOM tests, watch-mode rebuilding and the production build with asset checks.
+- Chrome 159 loaded the production unpacked extension in an isolated profile. A synthetic HTTPS tab opened a connected workspace. The probe stayed out of the page's main world, and the workspace reconnected after a forced worker restart. The workspace showed distinct status messages for a blocked page, a closed source tab, a changed document and an expired session. Conversation capture and PDF workflows remain untested.
+
+## Step 03 verification
+
+- Added Conversation and PDF files tabs, source hostname and scan status, message and file selection, a paper preview and disabled controls with visible explanations. The worker returns the verified source hostname as a display name and labels `chatgpt.com` as ChatGPT.
+- The development build opens the synthetic workspace explicitly and offers seven scenarios. The production build checks the emitted module list to keep the sample module out of the release.
+- ESLint, strict type checking, 17 DOM tests and the production build passed. Isolated Chrome verified arrow-key tab navigation, Space to toggle the selected message, arrow-key file selection, and layout at 1280 px and 375 px. The release opened normally from a synthetic HTTPS page and showed no sample content when opened with the development query parameter.
+- Scanning, PDF export and file downloads are pending. Sample file cards contain no PDF payloads. The platform matrix continues to reflect untested capabilities.

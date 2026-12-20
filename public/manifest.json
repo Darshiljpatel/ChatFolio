@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "AI2PDF",
+  "version": "0.1.0",
+  "minimum_chrome_version": "106",
+  "description": "Open a local workspace for the current browser tab.",
+  "permissions": ["activeTab", "scripting"],
+  "background": { "service_worker": "service-worker.js", "type": "module" },
+  "action": {
+    "default_title": "Open AI2PDF",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }
+  },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" }
+}
