@@ -21,7 +21,7 @@ export function createSourceRouter(document: Document, adapters: readonly SiteAd
     routes.delete(id)
   }
 
-  return function route(request: SourceRequest): ContentReply {
+  function route(request: SourceRequest): ContentReply {
     const now = Date.now()
     for (const [id, previous] of routes) {
       if (previous.expiresAt <= now || previous.href !== document.URL || !previous.root.isConnected) clearRoute(id, previous)
@@ -105,4 +105,9 @@ export function createSourceRouter(document: Document, adapters: readonly SiteAd
       capturedAt: now, messages, attachments, warnings,
     } }
   }
+
+  return Object.assign(route, { release(sessionId: string) {
+    const current = routes.get(sessionId)
+    if (current) clearRoute(sessionId, current)
+  } })
 }

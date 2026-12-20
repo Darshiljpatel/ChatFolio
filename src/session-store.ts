@@ -67,14 +67,38 @@ export async function readSession(id: string, workspaceTabId: number, claim = fa
   return source
 }
 
-export async function forgetSession(id: string, workspaceTabId: number): Promise<void> {
+export async function forgetSession(id: string, workspaceTabId: number): Promise<SourceConnection | undefined> {
+  let source: SourceConnection | undefined
   await runTransaction('readwrite', (store) => {
     const request: IDBRequest<SessionRecord | undefined> = store.get(id)
     request.onsuccess = () => {
-      if (request.result?.workspaceTabId === workspaceTabId) store.delete(id)
+      if (request.result?.workspaceTabId === workspaceTabId) {
+        source = request.result.source
+        store.delete(id)
+      }
     }
     return request
   })
+  return source
+}
+
+export async function forgetWorkspace(workspaceTabId: number): Promise<{ id: string; source: SourceConnection }[]> {
+  const sessions: { id: string; source: SourceConnection }[] = []
+  await runTransaction('readwrite', (store) => {
+    const request = store.openCursor()
+    request.onsuccess = () => {
+      const cursor = request.result
+      if (!cursor) return
+      const record = cursor.value as SessionRecord
+      if (record.workspaceTabId === workspaceTabId) {
+        sessions.push({ id: record.id, source: record.source })
+        cursor.delete()
+      }
+      cursor.continue()
+    }
+    return request
+  })
+  return sessions
 }
 
 export async function sessionDownload(id: string, workspaceTabId: number, key: string,

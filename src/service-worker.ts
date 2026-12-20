@@ -1,6 +1,6 @@
 import { isSessionId, isWorkspaceRequest, workspacePath } from './session'
 import type { SourceConnection, WorkspaceReply } from './session'
-import { forgetSession, readSession, saveSession } from './session-store'
+import { forgetSession, forgetWorkspace, readSession, saveSession } from './session-store'
 import { isRecord, isSourceReply, isSourceRequest } from './source-contract'
 import type { SourceReply, SourceRequest } from './source-contract'
 import { directDownloadUrl } from './direct-download'
@@ -33,11 +33,31 @@ function workspaceUrl(sessionId: string): string {
   return `${chrome.runtime.getURL(workspacePath)}#${sessionId}`
 }
 
+async function messageSource(source: Extract<SourceConnection, { status: 'ready' }>, message: unknown): Promise<unknown> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      chrome.tabs.sendMessage(source.tabId, message, { documentId: source.documentId }),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('The bound document did not respond.')), 4000)
+      }),
+    ])
+  } finally { clearTimeout(timer) }
+}
+
+async function releaseSource(id: string, source?: SourceConnection) {
+  if (source?.status === 'ready') {
+    await messageSource(source, { type: 'source:release', sessionId: id }).catch(() => undefined)
+  }
+}
+
 async function openWorkspace(tab: chrome.tabs.Tab): Promise<void> {
   const base = chrome.runtime.getURL(workspacePath)
   const contexts = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.TAB] })
-  const existing = contexts.find((context) => context.frameId === 0 && context.tabId >= 0 && context.documentUrl?.startsWith(`${base}#`) &&
-    isSessionId(context.documentUrl.slice(base.length + 1)))
+  const workspaces = contexts.filter((context) => context.frameId === 0 && context.tabId >= 0 && context.documentUrl?.startsWith(`${base}#`) &&
+    isSessionId(context.documentUrl.slice(base.length + 1))).sort((left, right) => left.tabId - right.tabId)
+  const owned = await Promise.all(workspaces.map((context) => readSession(context.documentUrl!.slice(base.length + 1), context.tabId)))
+  const existing = workspaces[owned.findIndex(Boolean)] ?? workspaces[0]
   if (existing && existing.tabId === tab.id) return
   const source = await probeTab(tab)
   if (existing) {
@@ -45,11 +65,13 @@ async function openWorkspace(tab: chrome.tabs.Tab): Promise<void> {
     await saveSession(sessionId, source, existing.tabId)
     const accepted: unknown = await chrome.runtime.sendMessage({ type: 'workspace:switch-source', sessionId, workspaceTabId: existing.tabId }).catch(() => false)
     if (isRecord(accepted) && isSessionId(accepted.previousId)) {
-      await forgetSession(accepted.previousId, existing.tabId)
+      const { previousId } = accepted
+      void forgetSession(previousId, existing.tabId).then((previous) => releaseSource(previousId, previous)).catch(() => undefined)
       await chrome.tabs.update(existing.tabId, { active: true })
       await chrome.windows.update(existing.windowId, { focused: true })
       return
     }
+    await forgetSession(sessionId, existing.tabId)
   }
   const sessionId = crypto.randomUUID()
   await saveSession(sessionId, source).catch(() => {
@@ -91,11 +113,11 @@ async function sendToSource(request: SourceRequest, workspaceTabId: number): Pro
   try {
     const key = 'captureId' in request ? `${request.captureId}:${request.attachmentId}` : undefined
     if (request.type === 'source:download-status' && key) return await handleDownload(request.sessionId, workspaceTabId, key)
-    const response: unknown = await chrome.tabs.sendMessage(source.tabId, request, { documentId: source.documentId })
+    const response = await messageSource(source, request)
     if (request.type === 'source:download' && key && isRecord(response) && response.type === 'direct-download' && typeof response.url === 'string') {
       return await handleDownload(request.sessionId, workspaceTabId, key, async () => {
         const tab = await chrome.tabs.get(source.tabId)
-        const fresh: unknown = await chrome.tabs.sendMessage(source.tabId, request, { documentId: source.documentId })
+        const fresh = await messageSource(source, request)
         if (tab.url && isRecord(fresh) && fresh.type === 'direct-download' && typeof fresh.url === 'string') {
           return directDownloadUrl(new URL(tab.url).hostname, fresh.url)
         }
@@ -117,6 +139,10 @@ async function sendToSource(request: SourceRequest, workspaceTabId: number): Pro
 let opening = Promise.resolve()
 chrome.action.onClicked.addListener((tab) => {
   opening = opening.then(() => openWorkspace(tab)).catch(() => console.error('AI2PDF could not open its workspace tab.'))
+})
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  void forgetWorkspace(tabId).then((sessions) => Promise.all(sessions.map(({ id, source }) => releaseSource(id, source)))).catch(() => undefined)
 })
 
 chrome.runtime.onMessage.addListener((message: unknown, sender, reply: (value: WorkspaceReply | SourceReply) => void) => {

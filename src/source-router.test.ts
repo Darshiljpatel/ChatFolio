@@ -62,6 +62,9 @@ it('invalidates old actions after rescan, same-document conversation changes and
   const current = scan(tab)
   vi.advanceTimersByTime(60 * 60 * 1000)
   expect(tab.route(current)).toEqual(stale)
+  const closing = scan(tab)
+  tab.route.release(tab.sessionId)
+  expect(tab.route(closing)).toEqual(stale)
 })
 
 it('rejects lookalike domains, unexpected messages and arbitrary download URLs', () => {

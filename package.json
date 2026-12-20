@@ -11,7 +11,8 @@
     "build": "node scripts/build.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:chrome": "node scripts/smoke-chrome.mjs"
   },
   "dependencies": {
     "docx": "^9.18.0",

@@ -46,7 +46,7 @@ Keep A, B and C independent in the UI and in verification. Label previews as pre
 - [x] 13 · Add Gemini and Claude one at a time.
 - [x] 14 · Add Perplexity, Microsoft Copilot, DeepSeek and Grok plus selected-text fallback.
 - [x] 15 · Combine study notes and export Markdown and DOCX.
-- [ ] 16 · Run production-bundle QA and document results in `QA.md`.
+- [x] 16 · Run production-bundle QA and document results in `QA.md`.
 - [ ] 17 · Verify a clean release ZIP and write installation and privacy documentation.
 
 ## Platform matrix
@@ -170,3 +170,8 @@ See [README.md](README.md) for Windows installation, a manual toolbar check and 
 - Added an in-memory study collection with explicit add, editable section titles, reordering, removal, contents and combined print. A new toolbar invocation reuses the existing workspace and replaces the source connection while retaining explicitly added sections. The Chrome minimum is now 116 for extension context discovery. [Chrome `runtime.getContexts`](https://developer.chrome.com/docs/extensions/reference/api/runtime#method-getContexts)
 - Added Markdown and native DOCX exports plus an undoable introductory-paragraph trim. Markdown uses TeX fences; DOCX uses readable TeX text. Both formats show image placeholders. Document generation is local.
 - Lint, type checking, 41 tests and the production build passed. A Chrome integration check initially exposed stale sender URLs after switching a workspace source; the fix uses the pre-bound tab for an existing session and invalidates the previous route. The rerun preserved two captures in one workspace and exported both formats. Markdown fences, overlapping message IDs and native DOCX structure were checked. Microsoft Word opened the synthetic DOCX read-only and reported both native tables.
+
+## Step 16 verification
+
+- Added an isolated production Chrome smoke suite and recorded its results in [QA.md](QA.md). The suite covers 200 turns, long code, keyboard navigation, 200% zoom, oversized images, worker restart, copied sessions, navigation, source closure, and storage and network checks.
+- Fixed a rescan that could wait indefinitely for a prior document retained by Chrome. The worker now bounds the wait and releases session routing and source references on switch or closure. Lint, type checking, 41 tests, the production build and the Chrome smoke suite passed. Signed-in provider verification remains pending.
