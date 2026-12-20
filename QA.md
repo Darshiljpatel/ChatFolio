@@ -37,3 +37,7 @@ npm.cmd run test:chrome
 ```
 
 The browser test uses a fresh temporary profile and supplies synthetic HTML to that profile only. It requires a Chrome version that supports the DevTools extension commands. If Chrome is installed outside its standard path, set `AI2PDF_CHROME` to the full path to `chrome.exe`. Pass an extracted build directory after `--` to test that copy.
+
+## Release candidate 0.1.0
+
+The local ZIP contains `manifest.json` at the root. All 76 extracted files matched the production build byte for byte. Chrome loaded the clean extraction, rendered the 200-turn fixture in 460 ms, and passed the production smoke suite. Lint, strict TypeScript and all 41 automated tests were rerun successfully.

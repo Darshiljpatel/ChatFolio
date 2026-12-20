@@ -1,5 +1,6 @@
 import { build } from 'vite'
 import { verifyBuild } from './verify-build.mjs'
+import { writeLicenseNotices } from './license-notices.mjs'
 
 const watch = process.argv.includes('--watch')
 const options = { sourcemap: watch, watch: watch ? {} : null, minify: !watch }
@@ -16,4 +17,7 @@ await build({
   },
 })
 
-if (!watch) await verifyBuild(workspaceBuild)
+if (!watch) {
+  await writeLicenseNotices()
+  await verifyBuild(workspaceBuild)
+}

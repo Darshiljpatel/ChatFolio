@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:chrome": "node scripts/smoke-chrome.mjs"
+    "test:chrome": "node scripts/smoke-chrome.mjs",
+    "package": "powershell.exe -NoProfile -File scripts/package.ps1"
   },
   "dependencies": {
     "docx": "^9.18.0",

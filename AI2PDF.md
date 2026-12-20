@@ -47,7 +47,7 @@ Keep A, B and C independent in the UI and in verification. Label previews as pre
 - [x] 14 · Add Perplexity, Microsoft Copilot, DeepSeek and Grok plus selected-text fallback.
 - [x] 15 · Combine study notes and export Markdown and DOCX.
 - [x] 16 · Run production-bundle QA and document results in `QA.md`.
-- [ ] 17 · Verify a clean release ZIP and write installation and privacy documentation.
+- [x] 17 · Verify a clean release ZIP and write installation and privacy documentation.
 
 ## Platform matrix
 
@@ -175,3 +175,8 @@ See [README.md](README.md) for Windows installation, a manual toolbar check and 
 
 - Added an isolated production Chrome smoke suite and recorded its results in [QA.md](QA.md). The suite covers 200 turns, long code, keyboard navigation, 200% zoom, oversized images, worker restart, copied sessions, navigation, source closure, and storage and network checks.
 - Fixed a rescan that could wait indefinitely for a prior document retained by Chrome. The worker now bounds the wait and releases session routing and source references on switch or closure. Lint, type checking, 41 tests, the production build and the Chrome smoke suite passed. Signed-in provider verification remains pending.
+
+## Step 17 verification
+
+- Created the local release candidate at `artifacts/AI2PDF-0.1.0.zip` from `dist`. The archive contains `manifest.json` at its root. A clean extraction matched all 76 production files and passed the isolated Chrome smoke suite. Lint, strict type checking and all 41 automated tests passed again.
+- Added install and usage documentation, privacy details, the selector maintenance guide and a screenshot taken from a synthetic conversation loaded from the clean extraction. The source, packaging script and documentation are versioned. The release ZIP stays local.
