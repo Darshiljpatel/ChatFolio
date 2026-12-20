@@ -1,0 +1,81 @@
+import { matchAdapter } from './adapters/site-adapter'
+import type { AttachmentCandidate, SiteAdapter } from './adapters/site-adapter'
+import type { Attachment, SourceReply, SourceRequest } from './source-contract'
+
+type Route = {
+  captureId: string
+  href: string
+  conversationKey: string
+  root: Element
+  files: Map<string, AttachmentCandidate>
+  expiresAt: number
+  timer?: ReturnType<typeof setTimeout>
+}
+
+export function createSourceRouter(document: Document, adapters: readonly SiteAdapter[]) {
+  const routes = new Map<string, Route>()
+  function clearRoute(id: string, route: Route) {
+    clearTimeout(route.timer)
+    routes.delete(id)
+  }
+
+  return function route(request: SourceRequest): SourceReply {
+    const now = Date.now()
+    for (const [id, previous] of routes) {
+      if (previous.expiresAt <= now || previous.href !== document.URL || !previous.root.isConnected) clearRoute(id, previous)
+    }
+
+    const url = new URL(document.URL)
+    const adapter = matchAdapter(adapters, url)
+    const root = adapter?.findRoot(document)
+    const previous = routes.get(request.sessionId)
+
+    if ('captureId' in request) {
+      if (!adapter || !previous || previous.captureId !== request.captureId || previous.root !== root ||
+        adapter.conversationKey(previous.root, url) !== previous.conversationKey) {
+        return { type: 'error', code: 'stale-capture' }
+      }
+      const candidate = previous.files.get(request.attachmentId)
+      const control = candidate && adapter.relocateAttachment(previous.root, candidate)
+      if (!control) return { type: 'error', code: 'missing-file' }
+      if (request.type === 'source:download') return { type: 'error', code: 'unavailable' }
+      control.scrollIntoView({ block: 'center' })
+      control.focus({ preventScroll: true })
+      return { type: 'file-action', status: 'located' }
+    }
+
+    if (previous) clearRoute(request.sessionId, previous)
+    if (!adapter) return { type: 'error', code: 'unsupported' }
+    if (!root) return { type: 'error', code: 'no-conversation' }
+
+    const { turns, warnings } = adapter.readTurns(root)
+    const ids = new Map<Element, string>()
+    const messages = turns.map(({ element, role, blocks }, order) => {
+      const id = crypto.randomUUID()
+      ids.set(element, id)
+      return { id, role, order, blocks }
+    })
+
+    const files = new Map<string, AttachmentCandidate>()
+    const attachments: Attachment[] = []
+    for (const candidate of adapter.listAttachments(root, turns)) {
+      const messageId = ids.get(candidate.turn)
+      if (!messageId) continue
+      const id = crypto.randomUUID()
+      files.set(id, candidate)
+      const { filename, origin, action, evidence, size } = candidate
+      attachments.push({ id, messageId, filename, origin, action, evidence, size })
+    }
+
+    const id = crypto.randomUUID()
+    const route: Route = { captureId: id, href: url.href, conversationKey: adapter.conversationKey(root, url),
+      root, files, expiresAt: now + 60 * 60 * 1000 }
+    routes.set(request.sessionId, route)
+    route.timer = setTimeout(() => clearRoute(request.sessionId, route), route.expiresAt - now)
+
+    return { type: 'capture', capture: {
+      id, source: { provider: adapter.provider, siteName: adapter.siteName, hostname: url.hostname },
+      capturedAt: now, messages, attachments, warnings,
+    } }
+  }
+}

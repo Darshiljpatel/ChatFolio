@@ -1,6 +1,8 @@
 import { isWorkspaceRequest, workspacePath } from './session'
 import type { SourceConnection, WorkspaceReply } from './session'
 import { readSession, saveSession } from './session-store'
+import { isSourceReply, isSourceRequest } from './source-contract'
+import type { SourceReply, SourceRequest } from './source-contract'
 
 function isEligible(url: string | undefined): boolean {
   return url?.startsWith('https://') === true
@@ -38,8 +40,8 @@ async function openWorkspace(tab: chrome.tabs.Tab): Promise<void> {
   await chrome.tabs.create({ url: workspaceUrl(sessionId) })
 }
 
-async function connectWorkspace(sessionId: string): Promise<WorkspaceReply> {
-  const source = await readSession(sessionId)
+async function connectWorkspace(sessionId: string, workspaceTabId: number): Promise<WorkspaceReply> {
+  const source = await readSession(sessionId, workspaceTabId, true)
   if (!source) return { status: 'expired-session' }
   if (source.status !== 'ready') return { status: source.status }
 
@@ -64,14 +66,35 @@ async function connectWorkspace(sessionId: string): Promise<WorkspaceReply> {
   return { status: 'source-changed' }
 }
 
+async function sendToSource(request: SourceRequest, workspaceTabId: number): Promise<SourceReply> {
+  const source = await readSession(request.sessionId, workspaceTabId)
+  if (source?.status !== 'ready') return { type: 'error', code: 'source-unavailable' }
+
+  try {
+    const response: unknown = await chrome.tabs.sendMessage(source.tabId, request, { documentId: source.documentId })
+    if (isSourceReply(response)) {
+      if (response.type === 'file-action') await chrome.tabs.update(source.tabId, { active: true })
+      return response
+    }
+  } catch {
+    return { type: 'error', code: 'source-unavailable' }
+  }
+  return { type: 'error', code: 'failed' }
+}
+
 chrome.action.onClicked.addListener((tab) => {
   void openWorkspace(tab).catch(() => console.error('AI2PDF could not open its workspace tab.'))
 })
 
-chrome.runtime.onMessage.addListener((message: unknown, sender, reply: (value: WorkspaceReply) => void) => {
-  if (!isWorkspaceRequest(message) || sender.id !== chrome.runtime.id || sender.frameId !== 0 ||
+chrome.runtime.onMessage.addListener((message: unknown, sender, reply: (value: WorkspaceReply | SourceReply) => void) => {
+  const connect = isWorkspaceRequest(message)
+  if ((!connect && !isSourceRequest(message)) || sender.id !== chrome.runtime.id || sender.frameId !== 0 ||
     sender.tab?.id === undefined || sender.url !== workspaceUrl(message.sessionId)) return false
 
-  void connectWorkspace(message.sessionId).then(reply, () => reply({ status: 'connection-failed' }))
+  if (connect) {
+    void connectWorkspace(message.sessionId, sender.tab.id).then(reply, () => reply({ status: 'connection-failed' }))
+  } else {
+    void sendToSource(message, sender.tab.id).then(reply, () => reply({ type: 'error', code: 'failed' }))
+  }
   return true
 })

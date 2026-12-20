@@ -34,7 +34,7 @@ Keep A, B and C independent in the UI and in verification. Label previews as pre
 - [x] 01 · Record project rules and check the development environment.
 - [x] 02 · Scaffold a loadable Chrome extension and toolbar-to-workspace flow.
 - [x] 03 · Design the workspace and development-only synthetic examples.
-- [ ] 04 · Connect the source tab through validated contracts.
+- [x] 04 · Connect the source tab through validated contracts.
 - [ ] 05 · Capture the displayed ChatGPT conversation branch.
 - [ ] 06 · Select responses and edit the export draft.
 - [ ] 07 · Save a searchable conversation PDF.
@@ -105,3 +105,9 @@ See [README.md](README.md) for Windows installation, a manual toolbar check and 
 - The development build opens the synthetic workspace explicitly and offers seven scenarios. The production build checks the emitted module list to keep the sample module out of the release.
 - ESLint, strict type checking, 17 DOM tests and the production build passed. Isolated Chrome verified arrow-key tab navigation, Space to toggle the selected message, arrow-key file selection, and layout at 1280 px and 375 px. The release opened normally from a synthetic HTTPS page and showed no sample content when opened with the development query parameter.
 - Scanning, PDF export and file downloads are pending. Sample file cards contain no PDF payloads. The platform matrix continues to reflect untested capabilities.
+
+## Step 04 verification
+
+- Added the shared source contracts, adapter interface and exact HTTPS hostname matching. The worker binds the session to one workspace tab and forwards validated requests only to the original source tab and document. Conversation identity and opaque capture IDs are checked in the source document before file actions. No transcript is written to storage.
+- Lint, type checking, 20 tests and the production build passed. Fixtures covered identical filenames in separate documents, malformed messages, stale captures, expiration and lookalike hosts. Isolated Chrome confirmed that a request reached the source document and that a duplicated workspace URL could not claim the session.
+- The adapter registry will receive its first production reader in Step 05. File downloads remain disabled. Permissions are unchanged.

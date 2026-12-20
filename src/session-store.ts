@@ -3,7 +3,7 @@ import type { SourceConnection } from './session'
 const storeName = 'sessions'
 const sessionLifetime = 60 * 60 * 1000
 
-type SessionRecord = { id: string; expiresAt: number; source: SourceConnection }
+type SessionRecord = { id: string; expiresAt: number; source: SourceConnection; workspaceTabId?: number }
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -49,7 +49,20 @@ export async function saveSession(id: string, source: SourceConnection): Promise
   })
 }
 
-export async function readSession(id: string): Promise<SourceConnection | undefined> {
-  const record: SessionRecord | undefined = await runTransaction('readonly', (store) => store.get(id))
-  if (record && record.expiresAt > Date.now()) return record.source
+export async function readSession(id: string, workspaceTabId: number, claim = false): Promise<SourceConnection | undefined> {
+  let source: SourceConnection | undefined
+  await runTransaction(claim ? 'readwrite' : 'readonly', (store) => {
+    const request: IDBRequest<SessionRecord | undefined> = store.get(id)
+    request.onsuccess = () => {
+      const record = request.result
+      if (!record || record.expiresAt <= Date.now()) return
+      if (record.workspaceTabId === workspaceTabId) source = record.source
+      if (record.workspaceTabId === undefined && claim) {
+        store.put({ ...record, workspaceTabId })
+        source = record.source
+      }
+    }
+    return request
+  })
+  return source
 }
